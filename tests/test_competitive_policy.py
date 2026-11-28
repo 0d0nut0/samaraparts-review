@@ -8,12 +8,12 @@ from app.services.competitive_pricing import (
 )
 
 
-def test_cost_gate_uses_breakeven_and_preserves_cheaper_prices():
+def test_owner_policy_uses_parity_for_loss_and_preserves_cheaper_prices():
     assert target_price(D(980), D(680), D(500)) == (D(610), "market")
     assert target_price(D(980), D(680), D(650)) == (D(680), "market")
-    assert target_price(D(980), D(680), D(700)) == (D(980), "loss")
+    assert target_price(D(980), D(680), D(700)) == (D(680), "loss")
     assert target_price(D(580), D(680), D(500)) == (D(580), "already_lower")
-    assert target_price(D(980), D(680), None) == (D(980), "unknown_cost")
+    assert target_price(D(980), D(680), None) == (D(680), "market_unknown_cost")
 
 
 def test_sota_priority_and_exact_two_decimal_price():
@@ -64,7 +64,7 @@ def test_prices_are_tens_and_cost_gate_checks_the_rounded_amount():
     from app.services.pricing import buyer_prices
     from app.routers.feed import _positive_price
 
-    assert target_price(D(900), D(685), D(684)) == (D(900), "loss")
+    assert target_price(D(900), D(685), D(684)) == (D(680), "loss")
     assert target_price(D(900), D(685), D(675)) == (D(680), "market")
     mp = SimpleNamespace(
         our_base=D(900),
@@ -183,3 +183,9 @@ def test_gold_back_cover_synonym_keeps_the_model_and_quality():
     row = dict(article="gold", vendor="Moba", name="Задняя крышка для iPhone 13 Pro Max (A2645) Золото (стекло, широкий вырез под камеру, логотип)")
     assert [x["article"] for x in candidates(product, Offers([row]), {})] == ["gold"]
     assert not candidates(product, Offers([dict(row, name=row["name"].replace("Золото", "Черный"))]), {})
+
+
+def test_missing_cost_does_not_raise_a_cheaper_price_or_invent_a_margin():
+    assert target_price(D(500), D(680), None) == (D(500), "already_lower")
+    assert target_price(None, D(685), None) == (D(680), "market_unknown_cost")
+    assert target_price(D(500), D(680), D(800)) == (D(500), "already_lower")

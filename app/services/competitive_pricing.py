@@ -45,15 +45,18 @@ def target_price(current, market, cost, *, direct=False):
     if direct:
         return rounded_market, "sota"
     if cost is None or cost <= 0:
-        return current, "unknown_cost"
-    target = (market * Decimal(".9") / 10).to_integral_value(rounding=ROUND_FLOOR) * 10
-    if target < cost:
-        target = rounded_market
-    if target < cost:
-        return current, "loss"
+        # Owner permits market parity without a verified cost. Do not invent
+        # procurement values or a profit estimate; report the missing cost.
+        target, status = rounded_market, "market_unknown_cost"
+    else:
+        target = (market * Decimal(".9") / 10).to_integral_value(rounding=ROUND_FLOOR) * 10
+        if target < cost:
+            target = rounded_market
+        # A known loss is reported, not used to keep us above a confirmed rival.
+        status = "loss" if target < cost else "market"
     if current is not None and current <= target:
         return current, "already_lower"
-    return target, "market"
+    return target, status
 
 
 CONDITION_FLAGS = (

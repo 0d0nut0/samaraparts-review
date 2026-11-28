@@ -259,6 +259,7 @@ def signature(product, qty):
     return sha256(
         json.dumps(
             [
+                "2026-11-28-market-parity-with-cost-warning",
                 product.name,
                 full_name(product),
                 product.onec_id,
