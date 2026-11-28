@@ -155,3 +155,22 @@ def test_legacy_catalogue_alias_requires_guid_and_current_print_name(monkeypatch
     assert not run('another-guid')['items'][0]['matched']
     printed['guid']['НаименованиеПолное'] = 'Камера iPhone 13 OR'
     assert not run('guid')['items'][0]['matched']
+
+
+def test_approved_moba_catalogue_quote_does_not_claim_supplier_stock_or_mutate_our_stock():
+    from decimal import Decimal
+    from app.services.catalogue_matching import catalogue_cost_check
+    p=product()
+    before=vars(p).copy()
+    row=dict(article='moba-out',vendor='Moba',name=p.name,wholesale=100,retail=120,
+             meta={'available':False,'allow_catalogue_quote':True},basket={'in_stock':0})
+    result=analyse(p,[row],qty=2)
+    entry=result['items'][0]
+    assert entry['price_ready'] and entry['quantity']=='2'
+    assert not entry['references'][0]['available']
+    assert entry['references'][0]['benchmark_without_stock']
+    assert catalogue_cost_check(result,[p],{'guid':Decimal(110)})['losses'][0]['loss']=='10'
+    assert vars(p)==before
+    p.name='Дисплей iPhone 12 Hard OLED'
+    row['name']=p.name
+    assert not analyse(p,[row],qty=2)['items'][0]['price_ready']

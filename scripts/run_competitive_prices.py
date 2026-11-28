@@ -122,21 +122,15 @@ def sources():
     regional = []
     regional_catalogue = []
     for row in data["products"]:
-        reference_row = dict(row, wholesale=row.get("discountPrice"), retail=row.get("price"), vendor="Moba")
+        # Owner confirmed 28.11: use the published Samara catalogue quote even
+        # when the supplier has no stock. This never changes our own stock.
+        reference_row = dict(row, wholesale=row.get("discountPrice"),
+                             retail=row.get("price"), vendor="Moba",
+                             meta={**row.get("meta", {}), "allow_catalogue_quote": True})
         regional_catalogue.append(reference_row)
-        if (
-            row["meta"]["available"]
-            and not row["meta"]["delivery"]
-            and row["basket"]["in_stock"] > 0
-        ):
-            regional.append(
-                dict(
-                    row,
-                    wholesale=row.get("discountPrice"),
-                    retail=row.get("price"),
-                    vendor="Moba",
-                )
-            )
+        if any(value is not None and D(str(value)) > 0
+               for value in (row.get("discountPrice"), row.get("price"))):
+            regional.append(reference_row)
     ml = []
     reviewed_quotes = Path("deploy/reviewed_competitor_quotes.json")
     if settings.COMPETITOR_FEED_URL or reviewed_quotes.is_file():
@@ -263,7 +257,7 @@ def signature(product, qty):
     return sha256(
         json.dumps(
             [
-                "2026-11-28-reviewed-regional-quotes",
+                "2026-11-28-catalogue-moba-prices-approved",
                 product.name,
                 full_name(product),
                 product.onec_id,

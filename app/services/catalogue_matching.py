@@ -148,10 +148,12 @@ def match_catalogue(products, categories, quantities, policies, evidence, sp,
                             if 'basket' in hit:
                                 available = available and hit['basket'].get('in_stock', 0) > 0
                         policy_source = vendor == 'Sota' if source == 'sota' else vendor == 'ML-MOS' if source == 'ml-mos' else vendor in ('Moba', 'Liberti', 'Профи')
-                        ready = available and policy_source and bool(hit.get('wholesale') or hit.get('retail'))
+                        catalogue_quote = vendor == 'Moba' and bool(hit.get('meta', {}).get('allow_catalogue_quote'))
+                        ready = (available or catalogue_quote) and policy_source and bool(hit.get('wholesale') or hit.get('retail'))
                         row['price_ready'] |= ready
                         row['references'].append(dict(vendor=vendor, article=hit['article'] if vendor != 'Sota' else None,
                             name=hit['name'], url=hit.get('url') or hit.get('link'), available=available,
+                            benchmark_without_stock=bool(catalogue_quote and not available),
                             wholesale=str(hit['wholesale']) if policy_source and hit.get('wholesale') else None,
                             retail=str(hit['retail']) if policy_source and hit.get('retail') else None))
             row['reason'] = ('matched' if row['price_ready'] else 'identity_without_current_policy_quote') if row['matched'] else 'no_confirmed_equivalent'
@@ -177,7 +179,7 @@ def catalogue_cost_check(catalogue, products, costs):
         allowed = ('Sota',) if row['source'] == 'sota' else ('ML-MOS',) if row['source'] == 'ml-mos' else ('Moba', 'Liberti', 'Профи')
         quotes = [Decimal(r['wholesale']) for r in row['references']
                   if r['vendor'] in allowed and r.get('wholesale')
-                  and (row['source'] == 'sota' or r['available'])]
+                  and (row['source'] == 'sota' or r['available'] or (r['vendor'] == 'Moba' and r.get('benchmark_without_stock')))]
         if not quotes:
             continue
         cost = costs.get(row['id'])

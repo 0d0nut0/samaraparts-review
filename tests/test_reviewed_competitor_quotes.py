@@ -20,3 +20,19 @@ def test_reviewed_quotes_expire_and_never_accept_a_future_observation(tmp_path,m
     assert len(regional.products)==expected
     assert len(regional.catalogue().products)==expected
     assert not ml.products
+
+
+def test_moba_catalogue_prices_are_references_without_positive_supplier_stock(tmp_path,monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    folder=tmp_path/'var';folder.mkdir()
+    monkeypatch.setattr(worker,'FOLDER',folder)
+    monkeypatch.setattr(worker.settings,'COMPETITOR_FEED_URL','')
+    monkeypatch.setattr(worker,'validate_snapshot',lambda x:None)
+    (folder/'moba.json').write_text(json.dumps(dict(fetched_at=datetime.now(timezone.utc).isoformat(),source='https://samara.moba.ru',products=[dict(article='moba-out',name='Камера iPhone 12 OR',price=120,discountPrice=100,meta={'available':False,'delivery':False},basket={'in_stock':0})])))
+    (folder/'sota.xlsx').write_bytes(b'cached')
+    monkeypatch.setattr(worker.sp_offers,'read_feed',lambda *args:(None,{}))
+    regional,ml,sota,errors=worker.sources()
+    assert regional.products[0]['wholesale']==100
+    assert regional.products[0]['basket']['in_stock']==0
+    assert not regional.products[0]['meta']['available']
+    assert regional.products[0]['meta']['allow_catalogue_quote']
