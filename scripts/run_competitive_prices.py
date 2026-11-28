@@ -229,15 +229,17 @@ def full_name(product):
 
 def accounting_names():
     """Read verified 1C print-name aliases once daily, independently of selling prices."""
-    path = FOLDER / 'onec-catalogue-names.json'
+    path = FOLDER / 'onec-catalogue-names-v2.json'
     if path.exists() and datetime.now(timezone.utc).timestamp() - path.stat().st_mtime < 86400:
         return json.loads(path.read_text())
     client = OneCClient(settings.ONEC_ODATA_URL, settings.ONEC_ODATA_LOGIN, settings.ONEC_ODATA_PASSWORD)
     try:
         rows = client.rows('Catalog_Номенклатура', {
             '$filter': 'IsFolder eq false and DeletionMark eq false',
-            '$select': 'Ref_Key,Description,НаименованиеПолное'})
+            '$select': 'Ref_Key,Description,НаименованиеПолное', '$orderby': 'Ref_Key'})
         names = {r['Ref_Key']: r for r in rows}
+        if not rows or len(names) != len(rows):
+            raise ValueError('1С вернула пустой каталог или повторяющиеся идентификаторы названий')
         save_private(path, names)
         return names
     finally:
