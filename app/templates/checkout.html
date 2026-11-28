@@ -3,10 +3,12 @@
 {% block title %}Оформление заказа — ПАРТС{% endblock %}
 
 {% block content %}
+{% with step=2 %}{% include "_purchase_steps.html" %}{% endwith %}
 <nav class="mb-4 text-sm"><a href="/cart" class="link">← Вернуться в корзину</a></nav>
 <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-6">Оформление заказа</h1>
 
 <form action="/checkout/process" method="post" class="grid lg:grid-cols-[1fr_380px] gap-6 items-start" id="checkout">
+    <input type="hidden" name="checkout_token" value="{{ checkout_token }}">
     <div class="grid gap-6">
         <fieldset class="card p-5 sm:p-6">
             <legend class="sr-only">Получатель</legend>
@@ -35,7 +37,7 @@
                     <input type="radio" name="city_id" value="{{ c.id }}" required class="mt-1 accent-ink" {% if c.id == default_city %}checked{% endif %}>
                     <span>
                         <span class="block font-semibold">{{ c.name }}</span>
-                        {% if ok %}
+                        {% if ok and pending[c.id] %}<span class="block text-sm stock-other">Часть заказа поступит от поставщика</span>{% elif ok %}
                         <span class="block text-sm stock-ok">Всё в наличии</span>
                         {% else %}
                         <span class="block text-sm text-amber-700 dark:text-amber-400">Не хватает позиций: {{ short[c.id] }}</span>
@@ -47,7 +49,7 @@
             <div class="mt-5 grid gap-2" id="delivery-options">
                 <label class="flex items-center gap-2"><input type="radio" name="delivery_method" value="pickup" checked> Самовывоз</label>
                 <label class="flex items-center gap-2"><input type="radio" name="delivery_method" value="delivery"> Доставка</label>
-                <p class="hint">Скидка за самовывоз доступна после входа в аккаунт.</p>
+                <p class="hint">Цена зависит от тарифа аккаунта.</p>
             </div>
             <div class="mt-5">
                 <label class="label" for="address">Адрес доставки <span class="text-muted font-normal">— для доставки</span></label>
@@ -61,7 +63,7 @@
         </fieldset>
     </div>
 
-    <aside class="card p-5 lg:sticky lg:top-24" aria-label="Ваш заказ">
+    <aside class="card order-summary p-5 lg:sticky lg:top-24" aria-label="Ваш заказ">
         <h2 class="text-lg font-bold mb-3">Ваш заказ</h2>
         <div id="checkout-summary" aria-live="polite">{% include "_checkout_summary.html" %}</div>
         <div class="mt-4"><label class="flex items-start gap-2.5 text-[13px] leading-snug text-muted dark:text-night-muted cursor-pointer">

@@ -4,6 +4,7 @@
 """
 import hashlib
 import hmac
+import unicodedata
 import json
 import secrets
 import time
@@ -23,6 +24,22 @@ NO_PASSWORD = "!telegram"
 
 class AccountError(Exception):
     pass
+
+
+NAME_MAX = 100
+
+
+def display_name(value: str) -> str | None:
+    """Отображаемое имя (сайт, бот, обращения, заказы): пробелы схлопываются, управляющие символы — ошибка.
+    Пустое — имя сбрасывается, вместо него показывается логин."""
+    name = " ".join((value or "").split())
+    if not name:
+        return None
+    if any(unicodedata.category(ch).startswith("C") for ch in name):
+        raise AccountError("В имени есть недопустимые символы")
+    if len(name) < 2 or len(name) > NAME_MAX:
+        raise AccountError(f"Имя — от 2 до {NAME_MAX} символов")
+    return name
 
 
 def session_fingerprint(user: User) -> str:
@@ -61,7 +78,7 @@ def is_auto_account(user: User) -> bool:
 
 
 async def telegram_user(db: AsyncSession, tg_id: int, full_name: str = "", tg_username: str = "") -> User:
-    """Аккаунт по Telegram id; если его нет — создаётся (покупатель, розница)."""
+    """Аккаунт по Telegram id; если его нет — создаётся (покупатель, ОПТ)."""
     user = (await db.execute(select(User).where(User.telegram_id == tg_id))).scalar_one_or_none()
     if user:
         if full_name and not user.full_name:
@@ -72,6 +89,7 @@ async def telegram_user(db: AsyncSession, tg_id: int, full_name: str = "", tg_us
     if (await db.execute(select(User.id).where(User.username == username))).first():
         username = f"tg{tg_id}_{secrets.token_hex(2)}"  # имя занято (до запрета «tg<цифры>» при регистрации)
     user = User(username=username, password_hash=NO_PASSWORD, telegram_id=tg_id,
+                role=UserRole.WHOLESALE, price_type="wholesale",
                 full_name=(full_name or tg_username or None) and (full_name or tg_username)[:200])
     db.add(user)
     await db.commit()

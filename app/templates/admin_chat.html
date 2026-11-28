@@ -2,11 +2,11 @@
 {% import "_ui.html" as ui with context %}
 {% block title %}Админ — Обращение № {{ thread.id }}{% endblock %}
 {% block admin_content %}
-{% set client = thread.user.username if thread.user else (thread.name or 'Гость') %}
+{% set client = thread.user.display_name if thread.user else (thread.name or 'Гость') %}
 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
     <div>
         <a href="/admin/chats" class="text-sm link">← Все обращения</a>
-        <h1 class="adm-h1 mt-1">{{ client }}</h1>
+        <h1 class="adm-h1 mt-1">Обращение № {{ thread.id }} · {{ client }}</h1>
     </div>
     <div class="flex flex-wrap gap-2">
         <a href="/admin/orders/new?thread={{ thread.id }}" class="adm-btn">Оформить заказ</a>
@@ -47,12 +47,12 @@
     <aside class="grid gap-4">
         <div class="adm-card p-4 text-sm grid gap-1.5">
             <h2 class="font-bold mb-1">Покупатель</h2>
-            <div><span class="adm-muted">Аккаунт:</span> {{ thread.user.username if thread.user else 'гость, без регистрации' }}
+            <div><span class="adm-muted">Аккаунт:</span> {% if thread.user %}{{ thread.user.display_name }}{% if thread.user.full_name %} ({{ thread.user.username }}){% endif %}{% else %}гость, без регистрации{% endif %}
                 {% if thread.user and thread.user.is_wholesale %}<span class="adm-badge border-purple-500/40 text-purple-600">опт</span>{% endif %}</div>
             {% if thread.name %}<div><span class="adm-muted">Имя:</span> {{ thread.name }}</div>{% endif %}
             {% if thread.phone %}<div><span class="adm-muted">Телефон:</span> <a class="link" href="tel:{{ thread.phone }}">{{ thread.phone }}</a></div>{% endif %}
             {% if thread.last_page %}<div class="truncate"><span class="adm-muted">Писал со страницы:</span> <a class="link" href="{{ thread.last_page }}" target="_blank">{{ thread.last_page }}</a></div>{% endif %}
-            <div><span class="adm-muted">Ведёт:</span> {{ thread.manager.username if thread.manager else 'не назначено' }}</div>
+            <div><span class="adm-muted">Ведёт:</span> {{ thread.manager.display_name if thread.manager else 'не назначено' }}</div>
             <div><span class="adm-muted">Статус:</span> {{ 'открыто' if thread.status.name == 'OPEN' else 'закрыто' }}</div>
         </div>
 
@@ -84,11 +84,13 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="/static/chat_timeline.js?v=1"></script>
 <script>
 (function () {
     const log = document.getElementById('log'), text = document.getElementById('text'), err = document.getElementById('err');
     const url = '/admin/api/chats/{{ thread.id }}';
-    let lastId = 0;
+    const timeline = new PartsChatTimeline(log, bubble);
+    let polling = false, sending = false;
 
     function bubble(m) {
         const mine = m.sender === 'staff';
@@ -106,30 +108,60 @@
             b.appendChild(meta);
         }
         row.appendChild(b);
-        log.appendChild(row);
+        return row;
     }
 
     async function poll() {
+        if (polling) return;
+        polling = true;
         try {
-            const d = await (await fetch(`${url}/messages?after=${lastId}`)).json();
+            for (let page = 0; page < 5; page++) {
+            const response = await fetch(`${url}/messages?after=${timeline.cursor}`);
+            if (!response.ok) throw new Error('Не удалось получить сообщения');
+            const d = await response.json();
             const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
-            d.messages.forEach(m => { if (m.id > lastId) { bubble(m); lastId = m.id; } });
-            if (d.messages.length && (atBottom || lastId === d.messages[d.messages.length - 1].id && log.childElementCount === d.messages.length)) log.scrollTop = log.scrollHeight;
-        } catch (e) {}
+            timeline.receive(d.messages);
+            if (d.messages.length && atBottom) log.scrollTop = log.scrollHeight;
+            if (!d.has_more || !d.messages.length || document.hidden) break;
+            }
+        } catch (e) {} finally { polling = false; }
     }
 
     async function send(value) {
         value = (value || '').trim();
-        if (!value) return;
+        if (!value || sending) return false;
+        const button = document.querySelector('#send button');
+        sending = true;
+        button.disabled = true;
         err.classList.add('hidden');
-        const r = await fetch(`${url}/send`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text: value})});
-        const d = await r.json();
-        if (!d.ok) { err.textContent = d.error || 'Не удалось отправить'; err.classList.remove('hidden'); return; }
-        if (d.message.id > lastId) { bubble(d.message); lastId = d.message.id; }
-        log.scrollTop = log.scrollHeight;
+        let rejected = false;
+        try {
+            const r = await fetch(`${url}/send`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text: value})});
+            const d = await r.json();
+            if (d?.ok === false && r.status < 500) { rejected = true; throw new Error(d.error || 'Не удалось отправить'); }
+            if (!r.ok || d?.ok !== true || !Number.isSafeInteger(d.message?.id) || d.message.id <= 0) throw new Error('Неподтверждённая отправка');
+            timeline.show(d.message);
+            poll();
+            log.scrollTop = log.scrollHeight;
+            return true;
+        } catch (e) {
+            err.textContent = rejected ? 'Сообщение не отправлено. ' + e.message
+                : 'Не удалось подтвердить отправку. Текст сохранён. Проверьте переписку перед повторной отправкой: сообщение могло уже дойти.';
+            err.classList.remove('hidden');
+            poll();
+            return false;
+        } finally {
+            sending = false;
+            button.disabled = false;
+        }
     }
 
-    document.getElementById('send').addEventListener('submit', async e => { e.preventDefault(); await send(text.value); text.value = ''; text.focus(); });
+    document.getElementById('send').addEventListener('submit', async e => {
+        e.preventDefault();
+        const draft = text.value;
+        if (await send(draft) && text.value === draft) text.value = '';
+        text.focus();
+    });
     text.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('send').requestSubmit(); } });
     document.querySelectorAll('[data-quick]').forEach(b => b.addEventListener('click', () => { text.value = b.dataset.quick; text.focus(); }));
 

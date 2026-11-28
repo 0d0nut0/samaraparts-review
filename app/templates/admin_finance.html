@@ -3,11 +3,12 @@
 {% block title %}Админ — Финансы{% endblock %}
 {% block admin_content %}
 <h1 class="adm-h1 mb-6">Финансовый анализ</h1>
+<p class="adm-muted text-sm mb-4">Здесь учтены заказы сайта со статусом «Выполнен». Этот статус сам по себе не подтверждает оплату или проведение продажи в 1С. Оценка склада использует текущие цены и известную закупку; итоговую себестоимость и финансовый результат сверяйте в 1С.</p>
 
 <h2 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-3">Выполненные заказы</h2>
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-    {{ m.stat("Выручка", m.money0(fin.revenue)) }}
-    {{ m.stat("Прибыль", m.money0(fin.profit), "%.1f"|format(fin.profit_pct) ~ "% от выручки") }}
+    {{ m.stat("Сумма выполненных заказов", m.money0(fin.revenue)) }}
+    {{ m.stat("Учтённая прибыль заказов", m.money0(fin.profit), "%.1f"|format(fin.profit_pct) ~ "% от суммы заказов; без неизвестной себестоимости") }}
     {{ m.stat("Заказов выполнено", fin.order_count) }}
     {{ m.stat("Ср. себестоимость позиции", m.money(fin.avg_cost)) }}
 </div>

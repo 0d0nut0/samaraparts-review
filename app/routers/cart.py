@@ -25,6 +25,8 @@ async def cart_add(
     db: AsyncSession = Depends(get_db)
 ):
     """Добавляет товар в корзину (по умолчанию 1 шт.) и возвращает новое количество"""
+    if qty < 1:
+        return JSONResponse({"ok": False, "error": "Количество должно быть не меньше 1"}, status_code=400)
     new_qty = await cart.add_to_cart(request, sku, qty, db)
     if not new_qty:
         return JSONResponse({"ok": False, "error": "Товар не найден"}, status_code=404)
@@ -37,11 +39,15 @@ async def cart_set(
     request: Request,
     sku: str = Form(...),
     qty: int = Form(...),
+    target_qty: int | None = Form(None),
     db: AsyncSession = Depends(get_db)
 ):
     """Устанавливает точное количество товара в корзине"""
-    await cart.set_quantity(request, sku, qty, db)
-    return RedirectResponse("/cart", status_code=303)
+    qty = qty if target_qty is None else target_qty
+    if not await cart.set_quantity(request, sku, qty, db) and qty > 0:
+        if request.headers.get("HX-Request") == "true":
+            return HTMLResponse(status_code=409)
+    return await _cart_updated(request, db)
 
 
 @router.post("/remove")
@@ -52,7 +58,7 @@ async def cart_remove(
 ):
     """Полностью удаляет конкретную позицию из корзины"""
     await cart.remove_from_cart(request, sku, db)
-    return RedirectResponse("/cart", status_code=303)
+    return await _cart_updated(request, db)
 
 
 @router.post("/clear")
@@ -62,21 +68,30 @@ async def cart_clear(
 ):
     """Очищает всю корзину для текущего пользователя/сессии"""
     await cart.clear_cart_async(request, db)
-    return RedirectResponse("/cart", status_code=303)
+    return await _cart_updated(request, db)
+
+
+async def _cart_updated(request: Request, db: AsyncSession):
+    if request.headers.get("HX-Request") != "true":
+        return RedirectResponse("/cart", status_code=303)
+    response = await _render_cart(request, db, "_cart_contents.html")
+    response.headers["HX-Trigger"] = "cartUpdated"
+    return response
 
 
 @router.get("", response_class=HTMLResponse)
 async def cart_page(request: Request, db: AsyncSession = Depends(get_db)):
-    """Отображает страницу корзины со всеми добавленными товарами и итоговой суммой"""
-    items = await cart.get_cart_items(request, db)
-    totals = cart.cart_totals(items)
+    return await _render_cart(request, db, "cart.html")
 
+
+async def _render_cart(request: Request, db: AsyncSession, template: str):
+    items = await cart.get_cart_items(request, db)
     return templates.TemplateResponse(
         request=request,
-        name="cart.html",
+        name=template,
         context={
             "items": items,
             "error": request.query_params.get("error"),
-            **totals,
+            **cart.cart_totals(items),
         },
     )

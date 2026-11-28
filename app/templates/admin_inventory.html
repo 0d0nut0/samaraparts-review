@@ -5,8 +5,8 @@
 <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
     <h1 class="adm-h1">Движение товара</h1>
     <div class="flex gap-2">
-        <a href="/admin/products/receive" class="adm-btn">Приход</a>
-        <a href="/admin/products/writeoff" class="adm-btn-ghost">Списание</a>
+{% if not source_only %}        <a href="/admin/products/receive" class="adm-btn">Приход</a>{% endif %}
+{% if not source_only %}        <a href="/admin/products/writeoff" class="adm-btn-ghost">Списание</a>{% endif %}
         <a href="/admin/export/movements.csv" class="adm-btn-ghost">CSV (60 дней)</a>
     </div>
 </div>
@@ -54,7 +54,7 @@
             <td class="adm-td font-mono font-bold {% if t.quantity > 0 %}text-green-600{% else %}text-red-600{% endif %}">{% if t.quantity > 0 %}+{% endif %}{{ t.quantity }}</td>
             <td class="adm-td">{{ (t.to_city or t.from_city).name if (t.to_city or t.from_city) else '—' }}</td>
             <td class="adm-td adm-muted">{{ t.notes or '' }}{% if t.supplier %} · {{ t.supplier.name }}{% endif %}{% if t.unit_cost %} · {{ m.money(t.unit_cost) }}/шт{% endif %}</td>
-            <td class="adm-td">{{ t.user.username if t.user else '—' }}</td>
+            <td class="adm-td">{{ t.user.display_name if t.user else '—' }}</td>
         </tr>
         {% else %}
         <tr><td colspan="7" class="adm-td text-center adm-muted py-8">Нет записей о движениях</td></tr>

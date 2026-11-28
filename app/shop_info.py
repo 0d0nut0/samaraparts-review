@@ -14,18 +14,16 @@ SHOP = {
     "inn": "631219478194",
     "ogrnip": "326632700163361",
     # Самарский городской номер сохранён ровно в формате заказчика.
-    "phone": settings.SAMARA_PHONE or "8997040204",
-    "phone_href": "tel:" + (settings.SAMARA_PHONE or "8997040204").replace(" ", ""),
+    "phone": settings.SAMARA_PHONE or "89997040204",
+    "phone_href": "tel:" + (settings.SAMARA_PHONE or "89997040204").replace(" ", ""),
     "branches": [
-        {"name": "Самара", "phone": settings.SAMARA_PHONE or "8997040204",
-         "phone_href": "tel:" + (settings.SAMARA_PHONE or "8997040204").replace(" ", ""),
-         "address": None, "hours": None, "coming_soon": False},
-        {"name": "Казань", "phone": settings.KAZAN_PHONE or None,
-         "phone_href": "tel:" + settings.KAZAN_PHONE.replace(" ", "") if settings.KAZAN_PHONE else None,
-         "address": "г. Казань, проспект Победы, 139к2", "hours": None, "coming_soon": True},
+        {"name": "Самара", "phone": settings.SAMARA_PHONE or "89997040204",
+         "phone_href": "tel:" + (settings.SAMARA_PHONE or "89997040204").replace(" ", ""),
+         "address": None, "hours": None, "coming_soon": False, "name_in": "Самаре"},
     ],
-    "cities": ["Казань", "Самара"],
-    "cities_in": "Казани и Самаре",  # «в Казани и Самаре» — для текстов страниц
+    "cities": ["Самара"],
+    "cities_in": "Самаре",  # «в Самаре» — для текстов страниц
+    "stock_cities_in": "Самаре",  # публичный склад
     # Пункт выдачи и часы — из настроек Telegram-бота (WAREHOUSE_ADDRESS / WAREHOUSE_HOURS)
     "address": None,
     "hours": None,

@@ -1,5 +1,22 @@
 {% extends "admin_base.html" %}
-{% block title %}Правила цен{% endblock %}
-{% block admin_content %}<h1 class="adm-h1">Правила цен</h1>
-<div class="adm-card p-6 mt-6"><p>ОПТ = обычная розничная цена Moba.</p><p>Розница = ОПТ × 1,20.</p><p>СуперОПТ = максимум из ОПТ × 0,90 и закупки × 1,15.</p><p class="adm-muted mt-3">Продажа — в целых рублях. Нижняя граница закупки округляется вверх. Без закупки суперопт не рассчитывается; для такого аккаунта действует ОПТ. Тариф назначается администратором в разделе «Пользователи».</p>
-<form action="/admin/settings" method="post" class="mt-4"><button class="adm-btn" name="recalculate" value="1">Пересчитать связанные цены</button></form></div>{% endblock %}
+{% block title %}Настройки цен — ПАРТС{% endblock %}
+{% block admin_content %}
+<div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+  <div><h1 class="adm-h1">Настройки цен</h1><p class="adm-muted mt-2">Правила расчёта розницы, ОПТ и СуперОПТ</p></div>
+  <a class="adm-btn-ghost" href="/admin/integration-1c">Цены для 1С ↗</a>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+  <section class="adm-card p-5"><p class="adm-muted mb-2">ОПТ</p><p class="font-bold text-lg">Цена Moba по лояльности</p>
+    <p class="text-sm mt-2">Используется <code>discountPrice</code>, а если его нет — <code>price</code>. ОПТ сохраняется в целых рублях без округления до десятков. Без совпадения используется закупка × 1,30.</p></section>
+  <section class="adm-card p-5"><p class="adm-muted mb-2">Розница</p><p class="font-bold text-lg">ОПТ × 1,20</p>
+    <p class="text-sm mt-2">20% к ОПТ, затем округление до целого рубля. Для Breaking: розница = закупка × 2, ОПТ = закупка × 1,30.</p></section>
+  <section class="adm-card p-5"><p class="adm-muted mb-2">СуперОПТ</p><p class="font-bold text-lg">max(ОПТ × 0,90; закупка × 1,15)</p>
+    <p class="text-sm mt-2">Выбирается большее значение, затем округление вверх до целого рубля. Без закупочной цены СуперОПТ не рассчитывается.</p></section>
+</div>
+<div class="adm-card p-5 md:p-6">
+  <h2 class="font-bold text-lg">Массовый пересчёт</h2>
+  <p class="text-sm mt-2">Замок сохраняет ручной ОПТ. Розница и СуперОПТ рассчитываются по правилам. Для Breaking действует отдельное правило от закупки. Пересчёт выполняется через обмен: сначала запись и проверка в 1С, затем публикация на сайте.</p>
+  <p class="adm-muted mt-2">Примечание: если закупочная цена высокая, расчётный СуперОПТ может оказаться выше ОПТ — такие позиции проверяйте отдельно.</p>
+  <a href="/admin/integration-1c" class="adm-btn mt-5">Открыть обмен и пересчёт с 1С</a>
+</div>
+{% endblock %}

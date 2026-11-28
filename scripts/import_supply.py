@@ -118,6 +118,12 @@ def read_supply(path: str) -> list[Item]:
 
 
 def apply(items: list[Item], city_id: int) -> dict:
+    from app.config import settings
+    if settings.ONEC_SOURCE_ONLY:
+        raise ValueError(
+            "1C is the inventory source: record the receipt in 1C first, "
+            "then run the verified 1C synchronization. Direct local stock import is blocked."
+        )
     stats = {"created": 0, "updated": 0, "received": 0, "skipped_receipts": 0, "no_price": 0}
     with SessionLocal() as db:
         cats = {c.slug: c.id for c in db.execute(select(Category)).scalars()}
@@ -144,8 +150,10 @@ def apply(items: list[Item], city_id: int) -> dict:
                 db.add(mp)
             mp.name = it.name
             if it.cost is not None and mp.url and mp.price > 0:
-                from app.services.pricing import reference_prices, assign_prices
-                assign_prices(mp, product, reference_prices(mp.price, purchase_price=it.cost))
+                from app.config import settings
+                if settings.MOBA_AUTO_PRICING_ENABLED:
+                    from app.services.pricing import reference_prices, assign_prices
+                    assign_prices(mp, product, reference_prices(mp.price, purchase_price=it.cost))
             if mp.our_base is None:
                 stats['no_price'] += 1
 

@@ -3,7 +3,15 @@
 {% block admin_content %}
 <h1 class="adm-h1 mb-6">Списание товара</h1>
 
-<form method="post" action="/admin/products/writeoff" class="adm-card p-6 max-w-2xl grid grid-cols-1 md:grid-cols-2 gap-5">
+<form method="post" action="/admin/products/writeoff" data-scanner-form class="adm-card p-6 max-w-2xl grid grid-cols-1 md:grid-cols-2 gap-5">
+    <div class="md:col-span-2">
+        <label class="adm-label" for="scan-code">Сканер товара — поиск без изменения остатков</label>
+        <div class="flex gap-2">
+            <input id="scan-code" type="text" data-scan-code autocomplete="off" spellcheck="false" class="adm-input font-mono flex-1" placeholder="Сканируйте код — Enter проверит товар" autofocus>
+            <button type="button" class="adm-btn-ghost" data-scan-lookup>Найти</button>
+        </div>
+        <p data-scan-result role="status" aria-live="polite" class="adm-muted mt-2">Сканирование не выполняет приход или списание. Код должен совпадать с артикулом на сайте.</p>
+    </div>
     <div class="md:col-span-2">
         <label class="adm-label">Товар (артикул или поиск по ключевым словам)</label>
         <input type="text" name="article" value="{{ article or '' }}" required autocomplete="off" data-suggest="/admin/api/suggest" data-suggest-pick="sku" class="adm-input font-mono" placeholder="Артикул или запрос: «iPhone 11 дисплей», «realme c67 акб»">
@@ -26,4 +34,5 @@
         <button type="submit" class="adm-btn-danger">Списать</button>
     </div>
 </form>
+<script defer src="/static/admin_scanner.js?v=20261111"></script>
 {% endblock %}

@@ -9,24 +9,41 @@
 {% block robots %}noindex, nofollow{% endblock %}
 
 {% block content %}
-<div class="max-w-7xl mx-auto px-0 py-4 flex flex-col md:flex-row gap-8 w-full">
+{% macro admin_navigation() %}
+    <div class="px-2 mb-4">
+        <div class="text-sm font-bold text-gray-900 dark:text-white truncate">{{ user.display_name }}</div>
+        <div class="adm-muted">{{ role_labels[user.role.name] }}</div>
+    </div>
+    <nav class="flex flex-col gap-1 text-sm font-medium" aria-label="Основные разделы">
+    {% for url, title in [('/admin/dashboard','Главная'),('/admin/orders','Заказы и печать'),('/admin/products','Товары'),('/admin/scan','Проверить штрихкод'),('/admin/product-photos','Фотографии из 1С'),('/admin/excel-prices','Центр управления ценами'),('/admin/integration-1c','Обмен с 1С'),('/admin/service-original','Поставки SP'),('/admin/print-materials','Материалы для печати'),('/admin/invoice-preview','Образец печати'),('/admin/guide','Как работать')] %}
+      <a href="{{ url }}" class="px-3 py-2 rounded-xl {{ 'bg-emerald-900 text-white' if path == url else 'hover:bg-emerald-50 dark:hover:bg-white/5' }}">{{ title }}</a>
+    {% endfor %}
+    {% if not reviewed_price_writes %}
+      <a class="px-3 py-2 rounded-xl hover:bg-emerald-50 dark:hover:bg-white/5" href="/admin/prices">Текущие цены и замки</a>
+    {% endif %}
+    </nav>
+    <details class="mt-4"><summary class="cursor-pointer adm-muted px-2">Дополнительные разделы</summary>
+    {% for section, items in nav %}
+    <h2 class="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mt-4 mb-1.5 px-2">{{ section }}</h2>
+    <nav class="flex flex-col gap-0.5 text-sm font-medium" aria-label="{{ section }}">
+        {% for url, title in items %}
+        {% set active = path == url or (url != '/admin/products' and path.startswith(url + '/')) or (url == '/admin/products' and path.startswith('/admin/products/') and not path.startswith('/admin/products/receive') and not path.startswith('/admin/products/writeoff')) %}
+        <a href="{{ url }}" {% if active %}aria-current="page"{% endif %}
+           class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl transition-colors {% if active %}bg-emerald-900 text-white{% else %}text-gray-700 dark:text-gray-300 hover:text-emerald-800 dark:hover:text-emerald-300 hover:bg-emerald-50/80 dark:hover:bg-white/5{% endif %}">{{ title }}{% if url in ('/admin/chats', '/admin/orders', '/admin/wholesale') %}<span data-badge="{{ {'/admin/chats': 'chats', '/admin/orders': 'orders', '/admin/wholesale': 'wholesale'}[url] }}" class="hidden min-w-[22px] h-[22px] px-1.5 rounded-full bg-signal text-ink text-xs font-bold grid place-items-center tabular-nums">0</span>{% endif %}</a>
+        {% endfor %}
+    </nav>
+    {% endfor %}
+    </details>
+{% endmacro %}
+<div class="parts-admin max-w-7xl mx-auto px-0 py-4 flex flex-col md:flex-row gap-5 lg:gap-7 w-full">
     <!-- Sidebar: пункты меню отфильтрованы по роли в app/routers/admin.py (NAV) -->
     <aside class="w-full md:w-60 shrink-0">
-        <div class="adm-card p-4 md:sticky md:top-24">
-            <div class="px-2 mb-4">
-                <div class="text-sm font-bold text-gray-900 dark:text-white truncate">{{ user.username }}</div>
-                <div class="adm-muted">{{ role_labels[user.role.name] }}</div>
-            </div>
-            {% for section, items in nav %}
-            <h2 class="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mt-4 mb-1.5 px-2">{{ section }}</h2>
-            <nav class="flex flex-col gap-0.5 text-sm font-medium">
-                {% for url, title in items %}
-                {% set active = path == url or (url != '/admin/products' and path.startswith(url + '/')) or (url == '/admin/products' and path.startswith('/admin/products/') and not path.startswith('/admin/products/receive') and not path.startswith('/admin/products/writeoff')) %}
-                <a href="{{ url }}"
-                   class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl transition-colors {% if active %}bg-purple-600 text-white{% else %}text-gray-700 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50/80 dark:hover:bg-white/5{% endif %}">{{ title }}{% if url in ('/admin/chats', '/admin/orders', '/admin/wholesale') %}<span data-badge="{{ {'/admin/chats': 'chats', '/admin/orders': 'orders', '/admin/wholesale': 'wholesale'}[url] }}" class="hidden min-w-[22px] h-[22px] px-1.5 rounded-full bg-signal text-ink text-xs font-bold grid place-items-center tabular-nums">0</span>{% endif %}</a>
-                {% endfor %}
-            </nav>
-            {% endfor %}
+        <details class="adm-card parts-admin-sidebar p-4 md:hidden">
+            <summary class="cursor-pointer font-bold">Меню админки</summary>
+            <div class="mt-4">{{ admin_navigation() }}</div>
+        </details>
+        <div class="adm-card parts-admin-sidebar p-4 hidden md:block md:sticky md:top-24">
+            {{ admin_navigation() }}
         </div>
     </aside>
 
@@ -39,6 +56,7 @@
         <div class="mb-6 px-4 py-3 rounded-xl border border-red-500/30 bg-red-500/10 text-sm text-red-600 dark:text-red-400">{{ error }}</div>
         {% endif %}
         {% block admin_content %}{% endblock %}
+        <script defer src="/static/admin_price_lock.js"></script>
         <script>
             // Живая админка: раз в 5 секунд спрашиваем /admin/api/events. Новые заказы и сообщения —
             // всплывающее уведомление со ссылкой и короткий сигнал; счётчики в меню и во вкладке браузера.

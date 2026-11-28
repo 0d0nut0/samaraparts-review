@@ -32,11 +32,11 @@
             <td class="adm-td font-mono text-xs">{{ order.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
             <td class="adm-td">
                 <div class="font-semibold text-gray-900 dark:text-white">{{ order.customer_name }}</div>
-                <div class="adm-muted font-mono">{{ order.customer_phone }}{% if order.user %} · {{ order.user.username }}{% endif %}</div>
+                <div class="adm-muted font-mono">{{ order.customer_phone }}{% if order.user %} · {{ order.user.display_name }}{% endif %}</div>
             </td>
             <td class="adm-td">{{ order.city.name if order.city else '—' }}</td>
             <td class="adm-td font-mono font-bold">{{ m.money(order.total_amount) }}{% if order.order_type.name == 'WHOLESALE' %} <span class="adm-badge border-blue-500/30 text-blue-600">опт</span>{% endif %}</td>
-            <td class="adm-td">{{ m.order_badge(order.status) }}</td>
+            <td class="adm-td">{{ m.order_badge(order.status) }}{% if order.onec_exported_at and order.status.name == 'CANCELLED' %}<div class="adm-muted">Проверить отмену в 1С</div>{% endif %}</td>
             <td class="adm-td">
                 <form method="post" action="/admin/orders/{{ order.id }}/status" class="flex gap-2">
                     <select name="status" class="adm-input !w-auto">

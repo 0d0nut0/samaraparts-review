@@ -1,14 +1,14 @@
 """Снимок публичного каталога Moba без изменения БД и запуска браузера.
 
 python -m scripts.fetch_moba_catalog --output /path/to/snapshot.json
-Ответы кэшируются по страницам. Повторный запуск продолжает тот же снимок;
-для нового снимка используйте новый --cache-dir.
+При повторном запуске можно повторно использовать кэш не старше часа;
+старые страницы загружаются заново. Снимок хранит время самой старой страницы.
 """
 import argparse
 import asyncio
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -21,7 +21,8 @@ from app.services.moba_parser import (
 
 
 class CatalogFetcher:
-    def __init__(self, cache_dir: Path, interval: float = 0.4):
+    def __init__(self, cache_dir: Path, interval: float = 0.4, *, base=MOBA_BASE):
+        self.base = base
         self.cache_dir = cache_dir
         cache_dir.mkdir(parents=True, exist_ok=True)
         self.interval = max(interval, 0.3)
@@ -29,6 +30,9 @@ class CatalogFetcher:
         self.next_request = 0.0
         self.completed = 0
         self.errors = []
+        # Reuse a recently interrupted snapshot, but never trust indefinitely stale cache.
+        self.started_at = datetime.now(timezone.utc) - timedelta(hours=1)
+        self.page_times = []
 
     async def request(self, client: httpx.AsyncClient, url: str) -> httpx.Response:
         """Retry temporary network failures without ever applying a partial snapshot."""
@@ -60,18 +64,31 @@ class CatalogFetcher:
         parts = urlsplit(path)
         if parts.netloc or not parts.path.startswith('/catalog/') or parts.query:
             raise ValueError(f'Invalid catalog path: {path}')
-        url = MOBA_BASE + path + (f'?page={number}' if number > 1 else '')
+        url = self.base + path + (f'?page={number}' if number > 1 else '')
         key = hashlib.sha256(url.encode()).hexdigest()[:24]
         cached = self.cache_dir / f'{key}.json'
         if cached.exists():
-            self.completed += 1
-            return json.loads(cached.read_text())
+            try:
+                raw = cached.read_bytes()
+                try:
+                    data = json.loads(raw.decode('utf-8'))
+                except UnicodeDecodeError:
+                    # Cache written by older Windows builds using the legacy cp1251 locale.
+                    data = json.loads(raw.decode('cp1251'))
+                stamp = datetime.fromisoformat(data['fetched_at'])
+                if self.started_at <= stamp <= datetime.now(timezone.utc) and isinstance(data.get('products'), list):
+                    self.completed += 1
+                    self.page_times.append(stamp)
+                    return data
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
         response = await self.request(client, url)
-        products = extract_products_from_html(response.text)
+        products = extract_products_from_html(response.text, reject_conflicts=True)
         result = {'url': url, 'fetched_at': datetime.now(timezone.utc).isoformat(),
                   'sha256': hashlib.sha256(response.content).hexdigest(),
                   'page_count': category_page_count(response.text, path), 'products': products}
-        cached.write_text(json.dumps(result, ensure_ascii=False))
+        cached.write_text(json.dumps(result, ensure_ascii=False), encoding='utf-8')
+        self.page_times.append(datetime.fromisoformat(result['fetched_at']))
         self.completed += 1
         if self.completed % 20 == 0:
             print(f'pages={self.completed}', flush=True)
@@ -97,17 +114,24 @@ class CatalogFetcher:
             product = dict(product)
             product['_category'] = category['name']
             product['_category_path'] = path
-            product['_parsed_url'] = MOBA_BASE + path
-            unique.setdefault(product['article'], product)
+            product['_parsed_url'] = self.base + path
+            put_unique_product(unique, product)
         print(f"{category['name']}: products={len(unique)}", flush=True)
         return list(unique.values())
 
 
-async def collect(output: Path, cache_dir: Path):
-    fetcher = CatalogFetcher(cache_dir)
+def put_unique_product(target, product):
+    old = target.get(product['article'])
+    if old and any(old.get(k) != product.get(k) for k in ('id','article','name','link','price','discountPrice')):
+        raise ValueError('Moba returned conflicting names/prices for article ' + str(product['article']))
+    target.setdefault(product['article'], product)
+
+
+async def collect(output: Path, cache_dir: Path, *, base=MOBA_BASE):
+    fetcher = CatalogFetcher(cache_dir, base=base)
     async with httpx.AsyncClient(timeout=30, follow_redirects=True, proxy=settings.MOBA_HTTP_PROXY or None,
                                  limits=httpx.Limits(max_connections=3, max_keepalive_connections=3)) as client:
-        home = await fetcher.request(client, MOBA_BASE + '/')
+        home = await fetcher.request(client, base + '/')
         roots = [c for c in extract_category_tree(home.text)
                  if c.get('linkUrl', '').startswith('/catalog/') and c.get('linkUrl') != '/catalog/']
         if not roots:
@@ -115,20 +139,27 @@ async def collect(output: Path, cache_dir: Path):
         products = {}
         for category in roots:
             for product in await fetcher.category(client, category):
-                products.setdefault(product['article'], product)
+                put_unique_product(products, product)
             # Keep a recoverable partial result, explicitly marked incomplete.
-            partial = {'source': MOBA_BASE, 'complete': False,
+            partial = {'source': base, 'complete': False,
                        'fetched_at': datetime.now(timezone.utc).isoformat(),
                        'categories_finished': category['name'], 'products': list(products.values()),
                        'errors': fetcher.errors}
             output.parent.mkdir(parents=True, exist_ok=True)
             temporary = output.with_suffix('.partial.json')
-            temporary.write_text(json.dumps(partial, ensure_ascii=False))
-        result = {'source': MOBA_BASE, 'complete': not fetcher.errors,
-                  'fetched_at': datetime.now(timezone.utc).isoformat(),
+            temporary.write_text(json.dumps(partial, ensure_ascii=False), encoding='utf-8')
+        if not fetcher.page_times:
+            raise ValueError('No verified Moba page timestamps; snapshot not written')
+        result = {'source': base, 'complete': not fetcher.errors,
+                  'fetched_at': min(fetcher.page_times).isoformat(),
                   'categories': len(roots), 'pages': fetcher.completed,
                   'products': list(products.values()), 'errors': fetcher.errors}
-        output.write_text(json.dumps(result, ensure_ascii=False))
+        import os, tempfile
+        with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=output.parent, suffix='.next.json', delete=False) as out:
+            json.dump(result, out, ensure_ascii=False)
+            out.flush(); os.fsync(out.fileno())
+            temporary = Path(out.name)
+        temporary.replace(output)
         print(json.dumps({k: v for k, v in result.items() if k != 'products'}, ensure_ascii=False), flush=True)
         print(f'products={len(products)} output={output}', flush=True)
 
@@ -137,8 +168,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--cache-dir', type=Path)
+    parser.add_argument('--samara', action='store_true', help='Региональный каталог Самары')
     args = parser.parse_args()
-    asyncio.run(collect(args.output, args.cache_dir or args.output.parent / 'moba-pages'))
+    asyncio.run(collect(args.output, args.cache_dir or args.output.parent / 'moba-pages', base='https://samara.moba.ru' if args.samara else MOBA_BASE))
 
 
 if __name__ == '__main__':

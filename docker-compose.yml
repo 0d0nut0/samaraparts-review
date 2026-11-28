@@ -81,7 +81,8 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD:-partsbot_secret}
     volumes:
       - ./backups:/backups
-    entrypoint: ["sh", "-c", "while true; do pg_dump -h postgres -U ${POSTGRES_USER:-partsbot} ${POSTGRES_DB:-partsbot} | gzip > /backups/partsbot_$$(date +%F).sql.gz; find /backups -name '*.sql.gz' -mtime +14 -delete; sleep 86400; done"]
+      - ./deploy/backup_database.sh:/usr/local/bin/backup_database.sh:ro
+    entrypoint: ["sh", "-c", "while true; do if sh /usr/local/bin/backup_database.sh /backups/partsbot_$$(date +%F).sql.gz pg_dump postgres ${POSTGRES_USER:-partsbot} ${POSTGRES_DB:-partsbot}; then find /backups -name '*.sql.gz' -mtime +14 -delete; else echo 'ERROR: PostgreSQL backup failed' >&2; fi; sleep 86400; done"]
     depends_on:
       postgres: {condition: service_healthy}
 

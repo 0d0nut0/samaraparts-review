@@ -20,7 +20,7 @@
             <label class="label" for="password">Пароль</label>
             <div class="relative">
                 <input class="field pr-24" id="password" type="password" name="password" required autocomplete="current-password" {% if username %}autofocus{% endif %}>
-                <button type="button" class="absolute right-2 top-1/2 -translate-y-1/2 text-sm font-medium text-muted hover:text-ink px-2 py-1" onclick="const p=document.getElementById('password');p.type=p.type==='password'?'text':'password';this.textContent=p.type==='password'?'Показать':'Скрыть'">Показать</button>
+                <button type="button" class="absolute right-1 top-1/2 -translate-y-1/2 min-h-11 text-sm font-medium text-muted hover:text-ink px-3 py-2 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal" aria-controls="password" aria-pressed="false" onclick="const p=document.getElementById('password');p.type=p.type==='password'?'text':'password';const visible=p.type==='text';this.textContent=visible?'Скрыть':'Показать';this.setAttribute('aria-pressed',String(visible))">Показать</button>
             </div>
         </div>
         <button type="submit" class="btn-primary w-full mt-1">Войти</button>
@@ -32,7 +32,7 @@
         Войти через Telegram — без пароля
     </a>
     {% endif %}
-    <p class="mt-4 text-sm"><a href="/auth/resend-verification" class="link">Не пришло письмо подтверждения?</a></p>
+    {% if email_signup() %}<p class="mt-4 text-sm"><a href="/auth/resend-verification" class="link">Не пришло письмо подтверждения?</a></p>{% endif %}
     <p class="mt-6 text-sm text-muted dark:text-night-muted">Нет аккаунта? <a href="/auth/register{{ '?next=' ~ (next|urlencode) if next else '' }}" class="link font-semibold">Зарегистрироваться</a></p>
 </div>
 {% endblock %}

@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.services.moba_parser import extract_products_from_html, extract_category_tree, category_page_count
 from app.services.price_matching import PriceMatcher, PricingPeer, estimate_price, normalize_name
-from app.services.pricing import buyer_prices, calculate_prices, reference_prices, round_money
+from app.services.pricing import buyer_prices, calculate_prices, moba_wholesale, reference_prices, round_money
 
 
 class MobaExtractionTest(unittest.TestCase):
@@ -36,14 +36,23 @@ class MobaExtractionTest(unittest.TestCase):
 
 
 class WholeRublePriceTest(unittest.IsolatedAsyncioTestCase):
-    async def test_regular_moba_is_wholesale_not_loyalty(self):
-        mp = SimpleNamespace(price=Decimal('1000'), discount_price=Decimal('800'))
+    async def test_stored_moba_wholesale_drives_prices(self):
+        # MobaPrice.price хранит опт Moba (цену по программе лояльности), розница — опт × 1.2
+        mp = SimpleNamespace(price=Decimal('1000'), discount_price=Decimal('1000'))
         result = await calculate_prices(None, mp, purchase_price=Decimal('700'))
         self.assertEqual(result, dict(base=Decimal(1200), card=Decimal(1200), opt=Decimal(1000), super_opt=Decimal(900)))
 
+    def test_loyalty_price_is_exact_and_derived_prices_are_whole_rubles(self):
+        self.assertEqual(moba_wholesale(850, 690), 690)
+        self.assertIsNone(moba_wholesale(850, None))
+        result = reference_prices(moba_wholesale(850, 690))
+        self.assertEqual((result['opt'], result['base']), (Decimal(690), Decimal(830)))  # Retail rounded upwards to 10
+        self.assertEqual(reference_prices(826)['base'], Decimal(1000))  # 991.2 → 1000
+        self.assertEqual(reference_prices(850)['base'], Decimal(1020))  # уже кратно 10
+
     def test_super_floor_never_rounds_below_fifteen_percent(self):
         result = reference_prices(1000, purchase_price=Decimal('800.01'))
-        self.assertEqual(result['super_opt'], 921)
+        self.assertEqual(result['super_opt'], 930)
         self.assertGreaterEqual(result['super_opt'], Decimal('800.01') * Decimal('1.15'))
         self.assertEqual(reference_prices(1000, purchase_price=1000)['super_opt'], 1150)
         self.assertIsNone(reference_prices(1000)['super_opt'])
@@ -69,6 +78,25 @@ class PriceMatchingTest(unittest.TestCase):
         m = PriceMatcher([{'article': 'A', 'name': 'Аккумулятор для iPhone 11 (3110 mAh) - Foxconn', 'price': 900}])
         result = m.match({'name': 'Аккумулятор для Apple iPhone 11 (3110 mAh) - (Foxconn)'})
         self.assertEqual(result.product['article'], 'A')
+
+    def test_honor_20_supplier_code_is_omitted_only_for_explicit_moba_alias(self):
+        source = [
+            {'article': 'LCD-HUW-HNR-20-FR-B-OR',
+             'name': 'Дисплей для Huawei Honor 20/Nova 5T (YAL-L21) модуль с рамкой Черный - OR (Full HD, 300 Кд/м², 60 Гц)',
+             'price': 1900, 'discountPrice': 1590},
+            {'article': 'LCD-HUW-HNR-20-PR-FR-VL-OR',
+             'name': 'Дисплей для Huawei Honor 20 Pro (YAL-L41) модуль с рамкой Фиолетовый - OR (Full HD, 300 Кд/м², 60 Гц)',
+             'price': 1900, 'discountPrice': 1590},
+        ]
+        matcher = PriceMatcher(source)
+        alias = {'name': 'Дисплейный модуль для Huawei Honor 20/Nova 5T (YAL-L21/YALe-L71A) (Черный) - в рамке OR',
+                 'moba_name': 'Дисплей для Huawei Honor 20/Nova 5T модуль Черный - OR'}
+        matched = matcher.match(alias)
+        self.assertEqual(matched.reason, 'moba_display_alias')
+        self.assertEqual(matched.product['article'], 'LCD-HUW-HNR-20-FR-B-OR')
+        self.assertEqual(moba_wholesale(matched.product['price'], matched.product['discountPrice']), 1590)
+        # Without the explicit source alias, never strip identifiers from our own name.
+        self.assertIsNone(matcher.match({'name': alias['name']}).product)
 
     def test_model_capacity_quality_and_bundle_are_not_discarded(self):
         m = PriceMatcher([{'article': 'A', 'name': 'Аккумулятор iPhone 11 3110mAh OR100', 'price': 900}])
@@ -161,8 +189,10 @@ class PriceImportTest(unittest.TestCase):
             self.assertEqual(db.scalar(select(InventoryTransaction.quantity)), 4)
             self.assertEqual(product.purchase_price, Decimal('700.25'))
             mp = db.scalar(select(MobaPrice))
-            self.assertEqual(mp.our_base, Decimal(1200))
-            self.assertEqual(mp.our_card, Decimal(1200))
+            self.assertEqual(mp.our_base, Decimal(960))
+            self.assertEqual(mp.our_card, Decimal(960))
+            self.assertEqual(mp.our_opt, Decimal(800))
+            self.assertEqual(mp.price, Decimal(800))
             self.assertEqual(db.scalar(select(Stock.quantity).where(Stock.city_id == samara.id)), 10)
             self.assertEqual(db.scalar(select(Stock.quantity).where(Stock.city_id == kazan.id)), 3)
         engine.dispose()

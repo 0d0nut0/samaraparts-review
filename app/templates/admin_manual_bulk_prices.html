@@ -1,0 +1,28 @@
+{% extends "admin_base.html" %}
+{% block title %}Админ — Массовые ручные цены{% endblock %}
+{% block admin_content %}
+<h1 class="adm-h1 mb-4">Массовый импорт цен</h1>
+<p class="mb-4"><a class="link" href="/admin/bulk-prices-template.csv">Скачать шаблон со всеми товарами</a>. Заполните только колонку «Новый ОПТ» у нужных товаров; пустые строки цены пропускаются. Сохраните как CSV UTF-8 с разделителем «;».</p>
+<p class="adm-muted mb-4">Загрузите подготовленный CSV. Розница и СУПЕРОПТ рассчитываются по утверждённым формулам. Режим moba сверяет артикул, карточку, время и discountPrice свежего снимка. После публикации Moba продолжает автоматическое обновление. Ручные цены сохраняются как запасные.</p>
+{% if error %}<div class="adm-card p-4 mb-5" style="color:#a22">Ошибка: {{ error }}</div>{% endif %}
+{% if success %}<div class="adm-card p-4 mb-5" style="color:#17603b">{{ success }}. <a href="/admin/products">Открыть товары</a></div>{% endif %}
+<form method="post" enctype="multipart/form-data" action="/admin/manual-bulk-prices" class="adm-card p-5 mb-5 flex flex-wrap items-center gap-3">
+<input type="hidden" name="action" value="preview"><input type="hidden" name="token" value="{{ token }}">
+<label class="w-full text-sm"><input type="checkbox" name="allow_locked_breaking" value="1"> Обновить защищённые товары Breaking по закупочным ценам из полного CSV</label>
+<p class="w-full text-sm">Утверждённый прайс содержит колонки «Артикул», «Утверждённый ОПТ», «Закупка, ₽». Для Moba добавьте «Режим цены» со значением moba, «Moba артикул», «Moba наименование», «Moba URL» и «Moba проверено UTC». ОПТ берётся точно из подтверждённого источника.</p>
+<label class="w-full text-sm"><input type="checkbox" name="allow_locked_manual" value="1"> Разрешить изменение уже защищённых товаров из утверждённого прайса, сохранив замки закрытыми</label>
+<input type="file" name="file" required accept=".csv,text/csv" class="adm-input flex-1"><button type="submit" class="adm-btn">1. Проверить файл</button>
+</form>
+{% if preview %}
+<div class="adm-card p-5 mb-5">
+<h2 class="font-bold mb-3">Найдено {{ preview|length }} товаров. Пока ничего не изменено.</h2>
+<p class="adm-muted mb-3">Файл: {{ filename }}. Проверьте все строки. До обновления сохраняется копия прежних цен; запись цен в 1С проверяется перед сохранением на сайте.</p>
+<p class="mb-3" style="color:#a55">СуперОПТ выше ОПТ у {{ preview|selectattr('warning')|list|length }} товаров — значения оставлены строго по согласованной формуле.</p>
+<p class="mb-3" style="color:#a55">ОПТ ниже закупки +10% у {{ preview|selectattr('margin_conflict')|list|length }} товаров. Подтверждённый ОПТ сохранён в расчёте.</p>
+<p class="mb-3">Для {{ preview|selectattr('superopt', 'none')|list|length }} товаров требуется подтверждённая закупка для расчёта СУПЕРОПТ.</p>
+<div class="overflow-x-auto max-h-[380px] overflow-y-auto"><table class="w-full text-sm"><thead><tr><th class="adm-th">Артикул</th><th class="adm-th">Название</th><th class="adm-th">Замок</th><th class="adm-th">Закупка была → станет</th><th class="adm-th">ОПТ был → станет</th><th class="adm-th">Розница была → станет</th><th class="adm-th">СуперОПТ</th></tr></thead><tbody>
+{% for e in preview %}<tr><td class="adm-td">{{e.sku}}</td><td class="adm-td">{{e.name}}</td><td class="adm-td">{{ 'закрыт' if e.locked else 'открыт' }} → {{ 'закрыт' if e.target_locked else 'открыт' }}<br>{{ e.mode }}</td><td class="adm-td">{{e.old_purchase if e.old_purchase is not none else '—'}} → {{e.purchase if e.purchase is not none else '—'}}</td><td class="adm-td">{{e.old if e.old is not none else '—'}} → {{e.new}}</td><td class="adm-td">{{e.old_retail if e.old_retail is not none else '—'}} → {{e.retail if e.retail is not none else '—'}}</td><td class="adm-td">{{e.superopt if e.superopt is not none else '—'}}</td></tr>{% endfor %}
+</tbody></table></div>
+<form method="post" action="/admin/manual-bulk-prices" class="mt-4"><input type="hidden" name="action" value="apply"><input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="signature" value="{{ signature }}"><button type="submit" class="adm-btn">2. Опубликовать проверенные цены</button></form>
+</div>{% endif %}
+{% endblock %}

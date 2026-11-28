@@ -1,13 +1,15 @@
 """Общее для обработчиков бота: сессия БД и аккаунт в каждом обновлении, клавиатуры, форматирование."""
+import hashlib
 import html
 from typing import Any, Awaitable, Callable
 
 from aiogram import BaseMiddleware
 from aiogram.types import (
-    InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, ReplyKeyboardMarkup, TelegramObject, WebAppInfo,
+    InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, ReplyKeyboardMarkup, TelegramObject,
 )
 
 from app.config import settings
+from app.bot.permissions import is_bot_admin
 from app.database import AsyncSessionLocal
 from app.services import accounts
 from app.services.telegram import money, site  # noqa: F401  (реэкспорт для обработчиков)
@@ -30,7 +32,33 @@ class AccountMiddleware(BaseMiddleware):
             data["db"] = db
             if tg and not tg.is_bot:
                 data["user"] = await accounts.telegram_user(db, tg.id, tg.full_name, tg.username or "")
-            return await handler(event, data)
+            result = await handler(event, data)
+            if tg and not tg.is_bot and data.get("user") is not None:
+                text = getattr(getattr(event, "message", None), "text", None) or ""
+                started = text.startswith("/start")  # /start сам присылает меню
+                await refresh_menu(data["bot"], tg.id, data["user"], send=not started)
+            return result
+
+
+def menu_version(user) -> str:
+    """Меняется вместе с адресом Mini App и набором кнопок — тогда клавиатуру в чате надо прислать заново."""
+    layout = [[b.text for b in row] for row in main_menu(user).keyboard]
+    return hashlib.sha256(f"{webapp_url()}|{layout}".encode()).hexdigest()[:12]
+
+
+async def refresh_menu(bot, chat_id: int, user, send: bool = True) -> None:
+    """Клавиатура (и адрес «Каталога» в ней) хранится в чате у пользователя с момента отправки. После смены
+    домена старая кнопка ведёт на прежний адрес — при первом же сообщении присылаем актуальную клавиатуру."""
+    from app.services.cart import redis_client
+    key, version = f"bot:menu:{chat_id}", menu_version(user)
+    try:
+        if redis_client.get(key) == version:
+            return
+        if send:
+            await bot.send_message(chat_id, "Меню обновлено.", reply_markup=main_menu(user), disable_notification=True)
+        redis_client.set(key, version)
+    except Exception:  # чат закрыт, бот заблокирован, Redis недоступен — не мешаем основному ответу
+        pass
 
 
 def webapp_url(path: str = "/tg/app") -> str | None:
@@ -39,14 +67,15 @@ def webapp_url(path: str = "/tg/app") -> str | None:
 
 
 def main_menu(user) -> ReplyKeyboardMarkup:
-    url = webapp_url()
-    catalog = KeyboardButton(text=BTN_CATALOG, web_app=WebAppInfo(url=url)) if url else KeyboardButton(text=BTN_CATALOG)
+    # Магазин целиком — кнопка Mini App у поля ввода (__main__.py); отдельная «Каталог» в клавиатуре не нужна
     rows = [
-        [catalog, KeyboardButton(text=BTN_SEARCH)],
-        [KeyboardButton(text=BTN_CART), KeyboardButton(text=BTN_ORDERS)],
-        [KeyboardButton(text=BTN_CHAT), KeyboardButton(text=BTN_PROFILE)],
+        [KeyboardButton(text=BTN_SEARCH), KeyboardButton(text=BTN_CART)],
+        [KeyboardButton(text=BTN_ORDERS), KeyboardButton(text=BTN_CHAT)],
+        [KeyboardButton(text=BTN_PROFILE)],
     ]
-    if user is not None and user.is_superuser:
+    if not webapp_url():  # без https Mini App не работает — каталог остаётся кнопкой в клавиатуре
+        rows.insert(0, [KeyboardButton(text=BTN_CATALOG)])
+    if is_bot_admin(user):
         rows.append([KeyboardButton(text=BTN_ADMIN)])
     return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True, input_field_placeholder="Модель и деталь: «iPhone 11 дисплей»")
 

@@ -1,5 +1,5 @@
 """
-Telegram-бот Parts.Site на базе сайта: python -m app.bot
+Telegram-бот ПАРТС (samaraparts.com) на базе сайта: python -m app.bot
 
 Нужны TELEGRAM_BOT_TOKEN, TELEGRAM_BOT_USERNAME и SITE_URL (https — для Mini App) в .env,
 та же база и Redis, что у сайта. Запускается одним процессом рядом с сайтом (docker-compose: сервис bot).
@@ -43,6 +43,7 @@ async def main() -> None:
         BotCommand(command="cart", description="Корзина"),
         BotCommand(command="orders", description="Мои заказы"),
         BotCommand(command="profile", description="Профиль и оптовые цены"),
+        BotCommand(command="password", description="Восстановить пароль для сайта"),
     ])
     url = webapp_url()
     if url:

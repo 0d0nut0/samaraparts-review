@@ -1,0 +1,49 @@
+{
+  "darkMode": "class",
+  "theme": {
+    "extend": {
+      "colors": {
+        "ink": "#181818",
+        "paper": "#FAFAF8",
+        "line": "#DEDED9",
+        "muted": "#6C6C65",
+        "signal": {
+          "DEFAULT": "#F0F0EB",
+          "hover": "#E7E7E1"
+        },
+        "ok": "#252525",
+        "night": {
+          "DEFAULT": "#141413",
+          "surface": "#1C1C1A",
+          "line": "#3C3C37",
+          "text": "#EFEFEB",
+          "muted": "#AAA9A1"
+        },
+        "purple": {
+          "50": "#FAFAF8",
+          "100": "#F0F0EB",
+          "200": "#DEDED9",
+          "300": "#C7C7C0",
+          "400": "#989891",
+          "500": "#707069",
+          "600": "#505049",
+          "700": "#30302C",
+          "800": "#252522",
+          "900": "#181818"
+        }
+      },
+      "fontFamily": {
+        "sans": [
+          "Onest",
+          "system-ui",
+          "sans-serif"
+        ],
+        "mono": [
+          "\"IBM Plex Mono\"",
+          "ui-monospace",
+          "monospace"
+        ]
+      }
+    }
+  }
+}

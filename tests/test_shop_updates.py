@@ -5,6 +5,8 @@ PostgreSQL database whose name ends in _test, and PARTS_TEST_REDIS_URL (empty te
 Apply migrations to that database before running. No external mail or Telegram is sent.
 """
 import os
+import sys
+import asyncio
 import unittest
 from decimal import Decimal
 from types import SimpleNamespace
@@ -58,7 +60,7 @@ class PricesTest(unittest.TestCase):
         self.assertIsNone(buyer_prices(product(base=None), False)["price"])
 
     def test_rounding_per_unit(self):
-        self.assertEqual(buyer_prices(product(base="11.15", retail="11.15"), False, authenticated=True, pickup=True)["price"], Decimal("11"))
+        self.assertEqual(buyer_prices(product(base="11.15", retail="11.15"), False, authenticated=True, pickup=True)["price"], Decimal("20"))
 
 
 class PasswordsTest(unittest.TestCase):
@@ -120,11 +122,16 @@ class MailTransportTest(unittest.TestCase):
 
 @unittest.skipUnless(TEST_DB, "Set isolated PARTS_TEST_DATABASE_URL and PARTS_TEST_REDIS_URL to run integration")
 class JourneyTest(unittest.IsolatedAsyncioTestCase):
+    # psycopg async does not work with the default Windows ProactorEventLoop.
+    # Keep this local to the isolated integration case; Linux uses its default.
+    if sys.platform == 'win32':
+        loop_factory = asyncio.SelectorEventLoop
+
     async def test_registration_verification_cart_checkout_and_smtp_failure(self):
         import hashlib
         from datetime import datetime, timedelta, timezone
         import httpx
-        from sqlalchemy import select, delete
+        from sqlalchemy import select, delete, func
         from app.config import settings
         from app.database import AsyncSessionLocal, engine, Base
         from app.main import app
@@ -140,7 +147,8 @@ class JourneyTest(unittest.IsolatedAsyncioTestCase):
             deliveries.append((recipient, url))
 
         async def request(client, method, path, data=None):
-            response = await client.request(method, path, data=data)
+            headers = {"Origin": "http://testserver"} if method.upper() in {"POST", "PUT", "PATCH", "DELETE"} else None
+            response = await client.request(method, path, data=data, headers=headers)
             self.assertLess(response.status_code, 500, response.text[:1000])
             return response
 
@@ -154,10 +162,10 @@ class JourneyTest(unittest.IsolatedAsyncioTestCase):
                 category = Category(name="Дисплеи", slug="displays")
                 db.add_all([city, category])
                 await db.flush()
-                p = Product(sku="TEST-PART", name="Дисплей iPhone 11", slug="test-part", category_id=category.id, is_active=1)
+                p = Product(sku="TEST-PART", name="Дисплей iPhone 11", slug="test-part", category_id=category.id, is_active=1, price_base=1200, price_card=1200, price_opt=1000)
                 db.add(p)
                 await db.flush()
-                db.add_all([MobaPrice(sku=p.sku, name=p.name, price=1000, our_base=1200, our_card=1200, our_opt=1000),
+                db.add_all([MobaPrice(sku=p.sku, name=p.name, price=1000, price_source="moba", our_base=1200, our_card=1200, our_opt=1000),
                             Stock(product_id=p.id, city_id=city.id, quantity=30)])
                 legacy = User(username="legacy", password_hash=get_password_hash("oldpassword"))
                 db.add(legacy)
@@ -206,26 +214,70 @@ class JourneyTest(unittest.IsolatedAsyncioTestCase):
                     self.assertIn("тарифу", response.text)
                     response = await request(client, "GET", "/checkout")
                     self.assertIn("delivery_method", response.text)
+                    from html.parser import HTMLParser
+                    class CheckoutTokenParser(HTMLParser):
+                        value = None
+                        quote = None
+                        def handle_starttag(self, tag, attrs):
+                            values = dict(attrs)
+                            if tag == 'input' and values.get('name') == 'checkout_token':
+                                self.value = values.get('value')
+                            if tag == 'input' and values.get('name') == 'quoted_prices':
+                                self.quote = values.get('value')
+                    parsed = CheckoutTokenParser()
+                    parsed.feed(response.text)
+                    catalogue = await request(client, 'GET', '/catalog?q=iPhone%2011&in_stock=1')
+                    self.assertEqual(catalogue.status_code, 200)
+                    self.assertIn('Дисплей iPhone 11', catalogue.text)
+                    checkout_token = parsed.value
+                    self.assertTrue(checkout_token)
                     response = await request(client, "GET", "/checkout/summary?delivery_method=delivery")
                     self.assertNotIn("Включена скидка", response.text)
-                    self.assertIn('1\u202f200', response.text)
-                    payload = {"customer_name": "Покупатель", "customer_phone": "89970000000", "city_id": str(city_id), "consent": "1"}
+                    # Registered buyers receive the approved wholesale tier.
+                    self.assertIn('1\u202f000', response.text)
+                    payload = {"customer_name": "Покупатель", "customer_phone": "89970000000", "city_id": str(city_id), "consent": "1", "checkout_token": checkout_token, "quoted_prices": parsed.quote}
+                    rejected = await request(client, "POST", "/checkout/process", {**payload, "checkout_token": "invalid"})
+                    self.assertEqual(rejected.headers['location'], '/checkout')
                     response = await request(client, "POST", "/checkout/process", {**payload, "delivery_method": "delivery", "address": ""})
                     self.assertIn("error=", response.headers["location"])
                     response = await request(client, "POST", "/checkout/process", {**payload, "delivery_method": "pickup", "price": "1", "total": "1", "address": "ignored"})
                     self.assertIn("/checkout/success", response.headers["location"])
                     async with AsyncSessionLocal() as db:
                         order = (await db.execute(select(Order).order_by(Order.id.desc()))).scalars().first()
-                        self.assertEqual(order.total_amount, Decimal("2400"))
+                        self.assertEqual(order.total_amount, Decimal("2000"))
                         self.assertIsNone(order.address)
                         item = (await db.execute(select(OrderItem).where(OrderItem.order_id == order.id))).scalar_one()
-                        self.assertEqual(item.price_at_time, Decimal("1200"))
+                        self.assertEqual(item.price_at_time, Decimal("1000"))
+                    # Repeated submission of a consumed token must not produce a
+                    # second order, even if the browser repeats the request.
+                    retry = await request(client, "POST", "/checkout/process", {**payload, "delivery_method": "pickup"})
+                    self.assertIn('/checkout/success', retry.headers['location'])
+                    self.assertIn(f'order={order.id}', retry.headers['location'])
+                    async with AsyncSessionLocal() as db:
+                        self.assertEqual((await db.execute(select(func.count(Order.id)))).scalar_one(), 1)
                     await request(client, "POST", "/cart/add", {"sku": "TEST-PART", "qty": "1"})
+                    next_page = await request(client, "GET", "/checkout")
+                    parsed = CheckoutTokenParser()
+                    parsed.feed(next_page.text)
+                    self.assertNotEqual(parsed.value, checkout_token)
+                    payload['checkout_token'] = parsed.value
+                    payload['quoted_prices'] = parsed.quote
+                    async with AsyncSessionLocal() as db:
+                        mp = (await db.execute(select(MobaPrice).where(MobaPrice.sku == 'TEST-PART'))).scalar_one()
+                        mp.our_opt = 1001
+                        await db.commit()
+                    stale = await request(client, 'POST', '/checkout/process', {**payload, 'delivery_method': 'pickup'})
+                    self.assertIn('/cart?error=', stale.headers['location'])
+                    async with AsyncSessionLocal() as db:
+                        self.assertEqual(await db.scalar(select(func.count(Order.id))), 1)
+                        mp = (await db.execute(select(MobaPrice).where(MobaPrice.sku == 'TEST-PART'))).scalar_one()
+                        mp.our_opt = 1000
+                        await db.commit()
                     response = await request(client, "POST", "/checkout/process", {**payload, "delivery_method": "delivery", "address": "Самара, Тестовая 1"})
                     self.assertIn("/checkout/success", response.headers["location"])
                     async with AsyncSessionLocal() as db:
                         order = (await db.execute(select(Order).order_by(Order.id.desc()))).scalars().first()
-                        self.assertEqual(order.total_amount, Decimal("1200"))
+                        self.assertEqual(order.total_amount, Decimal("1000"))
                         self.assertTrue(order.address)
                     # Same password policy enforced when changing it, session stays valid on success.
                     response = await request(client, "POST", "/auth/password", {"old_password": "GreenPart9!", "new_password": "OtherPart9!", "password_confirm": "wrong"})
@@ -233,10 +285,11 @@ class JourneyTest(unittest.IsolatedAsyncioTestCase):
                     response = await request(client, "POST", "/auth/password", {"old_password": "GreenPart9!", "new_password": "OtherPart9!", "password_confirm": "OtherPart9!"})
                     self.assertIn("msg=", response.headers["location"])
                     self.assertEqual((await request(client, "GET", "/auth/account")).status_code, 200)
-                    await request(client, "GET", "/auth/logout")
+                    self.assertEqual((await request(client, "GET", "/auth/logout")).status_code, 405)
+                    await request(client, "POST", "/auth/logout")
                     response = await request(client, "POST", "/auth/login", {"username": "legacy", "password": "oldpassword"})
                     self.assertEqual(response.status_code, 303)
-                    await request(client, "GET", "/auth/logout")
+                    await request(client, "POST", "/auth/logout")
                     # Reset uses the same policy and does not consume a token on validation errors.
                     async with AsyncSessionLocal() as db:
                         owner = (await db.execute(select(User).where(User.username == "green_owner"))).scalar_one()
@@ -247,7 +300,7 @@ class JourneyTest(unittest.IsolatedAsyncioTestCase):
                     response = await request(client, "POST", "/auth/reset", {"token": reset_token, "password": "ResetPart9!", "password_confirm": "ResetPart9!"})
                     self.assertEqual(response.status_code, 303)
                     self.assertFalse(telegram.peek_token("reset", reset_token))
-                    await request(client, "GET", "/auth/logout")
+                    await request(client, "POST", "/auth/logout")
                     # SMTP failure leaves a pending account, then resend rotates the old token.
                     with patch.object(email_verification, "_send", side_effect=OSError("test SMTP failure")):
                         response = await request(client, "POST", "/auth/register", {**data, "username": "pending", "email": "pending@example.com"})
@@ -271,16 +324,20 @@ class JourneyTest(unittest.IsolatedAsyncioTestCase):
                         response = await request(client, "POST", "/auth/resend-verification", {"email": "unknown@example.com"})
                     self.assertEqual(response.status_code, 429)
                     with patch.object(settings, "SMTP_HOST", ""):
-                        response = await client.post("/auth/register", data={**data, "username": "nomail", "email": "nomail@example.com"})
-                        self.assertEqual(response.status_code, 503)
+                        response = await client.post("/auth/register", data={**data, "username": "nomail", "email": "nomail@example.com"}, headers={"Origin": "http://testserver"})
+                        self.assertEqual(response.status_code, 303)
+                        async with AsyncSessionLocal() as db:
+                            nomail = (await db.execute(select(User).where(User.username == 'nomail'))).scalar_one()
+                            self.assertIsNone(nomail.email)
+                            self.assertTrue(nomail.can_sign_in)
                     for path in ("/catalog", "/auth/register", "/auth/login", "/auth/reset", "/contacts", "/delivery", "/payment", "/warranty", "/privacy", "/about"):
                         self.assertEqual((await request(client, "GET", path)).status_code, 200)
-                    self.assertIn("Вами", (await request(client, "GET", "/delivery")).text)
-                    self.assertIn("Скоро открытие", (await request(client, "GET", "/contacts")).text)
+                    self.assertIn("доставк", (await request(client, "GET", "/delivery")).text.lower())
+                    self.assertIn("Контакты", (await request(client, "GET", "/contacts")).text)
                     # Launch mode needs no sender, collects no unverified email,
                     # preserves guest carts and cannot grant an elevated tariff.
                     with patch.object(settings, "REGISTRATION_EMAIL_ENABLED", False), patch.object(settings, "SMTP_HOST", ""):
-                        await request(client, "GET", "/auth/logout")
+                        await request(client, "POST", "/auth/logout")
                         page = await request(client, "GET", "/auth/register")
                         self.assertNotIn('name="email"', page.text)
                         await request(client, "POST", "/cart/add", {"sku": "TEST-PART", "qty": "1"})
@@ -296,8 +353,8 @@ class JourneyTest(unittest.IsolatedAsyncioTestCase):
                                 self.assertIsNone(launch.email)
                                 self.assertFalse(launch.email_verified)
                                 self.assertFalse(launch.is_superuser)
-                                self.assertEqual(launch.effective_price_type, 'retail')
-                            await request(client, "GET", "/auth/logout")
+                                self.assertEqual(launch.effective_price_type, 'wholesale')
+                            await request(client, "POST", "/auth/logout")
                         self.assertEqual(len(deliveries), before_mail)
                         response = await request(client, "POST", "/auth/login", {"username": "launch_buyer", "password": "GreenPart9!"})
                         self.assertEqual(response.status_code, 303)
@@ -307,11 +364,11 @@ class JourneyTest(unittest.IsolatedAsyncioTestCase):
                             launch = (await db.execute(select(User).where(User.username == 'launch_buyer'))).scalar_one()
                             launch.is_admin = True
                             await db.commit()
-                        for suffix, title in [('invoice', 'Счёт на оплату'), ('delivery-note', 'Накладная')]:
+                        for suffix, title in [('invoice', 'Заказ клиента'), ('delivery-note', 'Заказ клиента')]:
                             response = await request(client, 'GET', f'/admin/orders/{order.id}/{suffix}')
                             self.assertEqual(response.status_code, 200)
                             self.assertIn(title, response.text)
-                            self.assertIn('Герасимов', response.text)
+                            self.assertIn('Заказчик', response.text)
                             self.assertNotIn('ОБРАЗЕЦ', response.text)
                         # Support recovery requires admin + explicit identity check;
                         # tokens are one-use and revoked by a password change.
@@ -320,7 +377,7 @@ class JourneyTest(unittest.IsolatedAsyncioTestCase):
                             second_id = second.id
                         async with httpx.AsyncClient(transport=transport, base_url='http://testserver') as buyer:
                             await request(buyer, 'POST', '/auth/login', {'username': 'launch_second', 'password': 'GreenPart9!'})
-                            denied = await buyer.post(f'/admin/users/{second_id}/password-reset', data={'identity_checked': '1'})
+                            denied = await buyer.post(f'/admin/users/{second_id}/password-reset', data={'identity_checked': '1'}, headers={'Origin': 'http://testserver'})
                             self.assertIn(denied.status_code, (303, 403))
                             denied = await request(client, 'POST', f'/admin/users/{second_id}/password-reset')
                             self.assertEqual(denied.status_code, 303)

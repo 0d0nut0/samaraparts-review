@@ -14,6 +14,7 @@ class WholesaleApplication(Base):
 
     id = Column(Integer, primary_key=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    tariff = Column(String(24), nullable=False, default="wholesale", server_default="wholesale")
     company_details = Column(Text, nullable=False)
     status = Column(Enum(ApplicationStatus), default=ApplicationStatus.PENDING, nullable=False)
     

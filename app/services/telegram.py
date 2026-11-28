@@ -25,6 +25,7 @@ from sqlalchemy.orm import selectinload
 
 from app.config import settings
 from app.database import AsyncSessionLocal
+from app.shop_info import SHOP
 
 logger = logging.getLogger(__name__)
 
@@ -111,7 +112,8 @@ async def admin_chat_ids(db: AsyncSession) -> list[int]:
     rows = await db.execute(
         select(User.telegram_id).where(User.telegram_id.isnot(None), or_(User.role == UserRole.ADMIN, User.is_admin.is_(True)))
     )
-    return [r[0] for r in rows]
+    from app.bot.permissions import bot_staff_ids
+    return sorted(set(r[0] for r in rows) | bot_staff_ids())
 
 
 async def notify_admins(text: str, rows: list[list[tuple[str, str]]] | None = None) -> None:
@@ -136,6 +138,7 @@ async def _load_order(db: AsyncSession, order_id: int):
 
 def order_lines(order, limit: int = 15) -> str:
     lines = [f"• {html.escape(it.product.name if it.product else '—')} — {it.quantity} × {money(it.price_at_time)}"
+             + (f" · Под заказ {it.preorder_quantity} шт., {html.escape(it.preorder_delivery)}" if getattr(it, "preorder_quantity", 0) else "")
              for it in order.items[:limit]]
     if len(order.items) > limit:
         lines.append(f"…и ещё {len(order.items) - limit} поз.")
@@ -201,7 +204,7 @@ async def notify_chat_message(thread_id: int, text: str) -> None:
                                    .where(ChatThread.id == thread_id))).scalar_one_or_none()
         if not thread:
             return
-        who = (thread.user.full_name or thread.user.username) if thread.user else (thread.name or "Гость")
+        who = thread.user.display_name if thread.user else (thread.name or "Гость")
         phone = thread.phone or (thread.user.phone if thread.user else None)
         body = (f"💬 <b>Обращение № {thread.id}</b> — {html.escape(who)}" + (f", {html.escape(phone)}" if phone else "")
                 + f"\n\n{html.escape(text[:1500])}")
@@ -219,29 +222,32 @@ async def notify_client_reply(thread_id: int, text: str) -> None:
         if not thread or not thread.user or not thread.user.telegram_id:
             return
         tg = thread.user.telegram_id
-    await send(tg, f"💬 <b>Менеджер Parts.Site:</b>\n{html.escape(text)}", [[("Ответить", "chat:me:reply")]])
+    await send(tg, f"💬 <b>Менеджер {SHOP['brand']}:</b>\n{html.escape(text)}", [[("Ответить", "chat:me:reply")]])
 
 
 async def notify_wholesale(application_id: int) -> None:
     from app.models import WholesaleApplication
+    from app.services.wholesale import TARIFF_LABELS
     async with AsyncSessionLocal() as db:
         app_ = (await db.execute(select(WholesaleApplication).options(selectinload(WholesaleApplication.user))
                                  .where(WholesaleApplication.id == application_id))).scalar_one_or_none()
         if not app_:
             return
-        who = app_.user.full_name or app_.user.username if app_.user else "—"
-        text = f"💼 <b>Заявка на опт № {app_.id}</b> — {html.escape(who)}\n\n{html.escape(app_.company_details or '')}"
+        who = app_.user.display_name if app_.user else "—"
+        text = f"💼 <b>Заявка на {TARIFF_LABELS[app_.tariff]} № {app_.id}</b> — {html.escape(who)}\n\n{html.escape(app_.company_details or '')}"
     await notify_admins(text, [[("✅ Одобрить", f"ws:{application_id}:APPROVED"), ("❌ Отклонить", f"ws:{application_id}:REJECTED")],
                                [("Открыть в админке", "url:" + site("/admin/wholesale"))]])
 
 
-async def notify_wholesale_result(user_id: int, approved: bool) -> None:
+async def notify_wholesale_result(user_id: int, approved: bool, tariff='wholesale') -> None:
     from app.models import User
     async with AsyncSessionLocal() as db:
         tg = (await db.execute(select(User.telegram_id).where(User.id == user_id))).scalar_one_or_none()
     if tg:
-        await send(tg, "🎉 Заявка на оптовые цены одобрена — в каталоге теперь оптовые цены." if approved
-                   else "Заявка на оптовые цены отклонена. Подробности — у менеджера.")
+        from app.services.wholesale import TARIFF_LABELS
+        label = TARIFF_LABELS[tariff]
+        await send(tg, f"Заявка на {label} одобрена." if approved
+                   else f"Заявка на {label} отклонена. Подробности — у менеджера.")
 
 
 # ───────────────────────── Одноразовые токены (Redis) ─────────────────────────

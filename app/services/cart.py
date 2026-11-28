@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import REDIS_URL
 from app.models import MobaPrice, UserCart, Product
 from app.services.pricing import buyer_prices
+from app.services.brand_names import public_name
 
 # Клиент Redis — синхронный, декодируем значения в строки
 redis_client = redis.from_url(REDIS_URL, decode_responses=True)
@@ -43,8 +44,9 @@ def _make_item(p: MobaPrice, qty: int, wholesale: bool, *, authenticated: bool =
     price, card = prices["price"] or Decimal(0), prices["card"] or Decimal(0)
     return {
         "sku": p.sku,
-        "name": p.name,
+        "name": public_name(p.name),
         "qty": qty,
+        "delivery": getattr(p, "sp_delivery", None),
         "price": price,
         "sum": price * qty,
         "price_card": card,
@@ -56,17 +58,31 @@ def _make_item(p: MobaPrice, qty: int, wholesale: bool, *, authenticated: bool =
     }
 
 
+async def mark_preorders(db, items):
+    from app.models import Stock, City
+    skus = [row['sku'] for row in items if row.get('delivery')]
+    if skus:
+        query = (select(Product.sku, func.sum(Stock.quantity)).join(Stock, Stock.product_id == Product.id)
+                 .join(City, Stock.city_id == City.id).where(Product.sku.in_(skus), City.name == 'Самара',
+                     City.is_active.is_(True)).group_by(Product.sku))
+        available = dict((await db.execute(query)).all())
+        for row in items:
+            if row.get('delivery'):
+                row['preorder_qty'] = max(0, row['qty'] - max(0, available.get(row['sku'], 0)))
+    return items
+
+
 async def user_cart_items(db: AsyncSession, user_id: int, wholesale: bool, *, pickup: bool = True, price_type=None) -> list[dict]:
     """Корзина аккаунта (сайт после входа и Telegram-бот — одна и та же корзина)."""
     stmt = (
         select(UserCart, MobaPrice)
         .join(Product, Product.id == UserCart.product_id)
         .join(MobaPrice, Product.sku == MobaPrice.sku)
-        .where(UserCart.user_id == user_id, Product.is_active == 1, MobaPrice.our_base.isnot(None))
+        .where(UserCart.user_id == user_id, Product.is_active == 1, ((MobaPrice.our_base > 0) | (MobaPrice.sp_retail > 0)))
         .order_by(UserCart.id)
     )
     rows = (await db.execute(stmt)).all()
-    return [_make_item(mp, ci.quantity, wholesale, authenticated=True, pickup=pickup, price_type=price_type) for ci, mp in rows]
+    return await mark_preorders(db, [_make_item(mp, ci.quantity, wholesale, authenticated=True, pickup=pickup, price_type=price_type) for ci, mp in rows])
 
 
 async def get_cart_items(request, db: AsyncSession, *, pickup: bool = True) -> list[dict]:
@@ -84,7 +100,7 @@ async def get_cart_items(request, db: AsyncSession, *, pickup: bool = True) -> l
     result = await db.execute(
         select(MobaPrice)
         .join(Product, Product.sku == MobaPrice.sku)
-        .where(MobaPrice.sku.in_(list(raw.keys())), Product.is_active == 1, MobaPrice.our_base.isnot(None))
+        .where(MobaPrice.sku.in_(list(raw.keys())), Product.is_active == 1, ((MobaPrice.our_base > 0) | (MobaPrice.sp_retail > 0)))
     )
     by_sku = {p.sku: p for p in result.scalars().all()}
 
@@ -94,7 +110,7 @@ async def get_cart_items(request, db: AsyncSession, *, pickup: bool = True) -> l
         p = by_sku.get(sku)
         if p and qty > 0:
             items.append(_make_item(p, qty, wholesale))
-    return items
+    return await mark_preorders(db, items)
 
 
 async def _get_product(db: AsyncSession, sku: str) -> Product | None:
@@ -103,7 +119,7 @@ async def _get_product(db: AsyncSession, sku: str) -> Product | None:
         await db.execute(
             select(Product)
             .join(MobaPrice, MobaPrice.sku == Product.sku)
-            .where(Product.sku == sku, Product.is_active == 1, MobaPrice.our_base.isnot(None))
+            .where(Product.sku == sku, Product.is_active == 1, ((MobaPrice.our_base > 0) | (MobaPrice.sp_retail > 0)))
         )
     ).scalar_one_or_none()
 

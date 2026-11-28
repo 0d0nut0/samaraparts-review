@@ -11,6 +11,11 @@
         {% if not branch.coming_soon %}<p class="hint mt-2">Заказы, наличие и самовывоз. Адрес и время получения сообщит менеджер.</p>{% endif %}
     </div>
     {% endfor %}
+    <div class="rounded-xl bg-paper dark:bg-night p-5">
+        <h2 class="!mt-0 !mb-2">Написать нам</h2>
+        <p class="text-sm">Чат с менеджером — кнопка в правом нижнем углу на любой странице сайта.</p>
+        {% if seo.bot_link() %}<p class="text-sm mt-2">Telegram: <a href="{{ seo.bot_link() }}">@{{ seo.bot_link().rsplit("/", 1)[-1] }}</a> — каталог, заказы и вопросы менеджеру.</p>{% endif %}
+    </div>
     {% if shop.email %}
     <div class="rounded-xl bg-paper dark:bg-night p-5">
         <div class="hint mb-1">E-mail</div>

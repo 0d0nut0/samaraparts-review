@@ -1,0 +1,20 @@
+{% extends "admin_base.html" %}
+{% block title %}Проверка заказа в 1С{% endblock %}
+{% block admin_content %}
+<h1 class="adm-h1 mb-4">Заказ сайта № {{ order.id }}: проверка в 1С</h1>
+<div class="adm-card p-5 mb-5 space-y-3">
+{% if result.state == 'not_found' %}
+<p>Соответствующий заказ в 1С не найден. Отметка о передаче на сайте сама по себе не подтверждает создание документа.</p>
+{% elif result.state == 'duplicates' %}
+<p>Найдено документов с номером этого заказа сайта: {{ result.count }}. Нужна проверка менеджером в 1С. Не создавайте повторную копию заказа.</p>
+{% else %}
+<p>Документ 1С: <b>{{ result.number }}</b> от {{ result.date }}.</p>
+<p>{{ 'Проведён' if result.posted else 'Не проведён' }}. Строк на сайте: {{ result.site_lines }}, в 1С: {{ result.onec_lines }}.</p>
+<p>Строк без положительной цены в 1С: <b>{{ result.missing_prices }}</b>.</p>
+<p>Товаров с расхождением количества: <b>{{ result.quantity_mismatches }}</b>; суммы: <b>{{ result.amount_mismatches }}</b>.</p>
+<p>Эта проверка сравнивает заказ. Она не подтверждает складской резерв, оплату или отгрузку. Связанные складские и финансовые документы проверяются отдельно в 1С.</p>
+{% endif %}
+<p class="adm-muted">Проверка только читает данные. Заказы, реализации, цены и остатки не изменены; уведомления клиенту не отправляются.</p>
+</div>
+<a class="adm-btn-ghost" href="/admin/orders/{{ order.id }}">Вернуться к заказу</a>
+{% endblock %}

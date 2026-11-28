@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="440" viewBox="0 0 520 440" fill="none">
+  <defs>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" stroke="#dcdcd5" stroke-width=".6"/></pattern>
+    <linearGradient id="glass" x1="160" y1="10" x2="280" y2="260" gradientUnits="userSpaceOnUse"><stop stop-color="#fafaf7"/><stop offset="1" stop-color="#dadad3"/></linearGradient>
+    <linearGradient id="frame" x1="160" y1="0" x2="310" y2="230" gradientUnits="userSpaceOnUse"><stop stop-color="#393936"/><stop offset="1" stop-color="#151514"/></linearGradient>
+  </defs>
+  <rect width="520" height="440" fill="url(#grid)"/>
+  <g stroke="#abab9f" stroke-width=".8"><path d="M30 35h17m-8.5-8.5v17M473 35h17m-8.5-8.5v17M30 401h17m-8.5-8.5v17M473 401h17m-8.5-8.5v17"/><path d="M80 360h345M80 356v8M425 356v8M433 81v262M429 81h8M429 343h8" stroke-dasharray="2 4"/></g>
+  <g transform="translate(32 27) rotate(-18 235 200)">
+    <g transform="translate(64 91)">
+      <rect x="151" y="20" width="146" height="244" rx="21" fill="#d3d3cb" stroke="#575752" stroke-width="1.4"/>
+      <rect x="157" y="26" width="134" height="232" rx="16" fill="#eaeae3" stroke="#b6b6ac"/>
+      <circle cx="176" cy="48" r="9" stroke="#77776e"/><circle cx="176" cy="72" r="9" stroke="#77776e"/>
+      <rect x="173" y="101" width="102" height="125" rx="5" stroke="#babbb0"/><path d="M183 239h79" stroke="#88887d" stroke-width="2"/>
+    </g>
+    <g transform="translate(33 45)">
+      <rect x="151" y="20" width="146" height="244" rx="21" fill="url(#frame)" stroke="#161615" stroke-width="1.4"/>
+      <rect x="159" y="28" width="130" height="228" rx="15" stroke="#77776d"/>
+      <rect x="179" y="103" width="90" height="113" rx="5" fill="#44443f" stroke="#929286"/>
+      <path d="M220 91v12M229 91v12M220 216v17M229 216v17" stroke="#8e8e80" stroke-width="4"/>
+      <path d="M196 61h55M196 69h39M179 81h12m69 0h12" stroke="#8e8e80"/>
+      <rect x="175" y="43" width="13" height="34" rx="5" stroke="#aaa99d"/>
+      <path d="M210 156h27m-13.5-13.5v27" stroke="#9a9a8d"/>
+    </g>
+    <g>
+      <rect x="151" y="20" width="146" height="244" rx="21" fill="#f7f7f2" stroke="#181818" stroke-width="1.6"/>
+      <rect x="157" y="26" width="134" height="232" rx="16" fill="url(#glass)" stroke="#bbbcb0"/>
+      <path d="M167 39h112v196H167z" stroke="#c7c7bb"/>
+      <path d="m164 177 91-144M164 204 274 33" stroke="#fff" stroke-width="12" opacity=".65"/>
+      <rect x="205" y="34" width="38" height="7" rx="3.5" fill="#282827"/>
+      <path d="M200 246h48" stroke="#9a9a8e" stroke-width="3" stroke-linecap="round"/>
+    </g>
+  </g>
+  <g stroke="#18854c" stroke-width="1"><path d="M104 85h43l25 25M357 279l34 31h48"/><circle cx="172" cy="110" r="3" fill="#f3f3f0"/><circle cx="357" cy="279" r="3" fill="#f3f3f0"/></g>
+  <g fill="#5d5d53" font-family="monospace" font-size="10" letter-spacing="1"><text x="54" y="81">01 / DISPLAY</text><text x="387" y="329">02 / CORE</text><text x="208" y="383">PARTS / REPAIR</text></g>
+</svg>

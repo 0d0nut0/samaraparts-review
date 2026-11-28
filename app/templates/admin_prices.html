@@ -1,0 +1,59 @@
+{% extends "admin_base.html" %}
+{% import "admin_macros.html" as m with context %}
+{% block title %}Админ — Ручные цены{% endblock %}
+{% block admin_content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+  <div><h1 class="adm-h1">Ручные цены</h1><p class="adm-muted mt-2">Найдено товаров: {{ total }}</p></div>
+  <a href="/admin/products" class="adm-btn-ghost">К товарам</a>
+</div>
+<form method="get" class="flex flex-wrap gap-2 mb-4" role="search">
+  <label class="sr-only" for="price-search">Артикул или название</label>
+  <input id="price-search" class="adm-input !w-72" name="q" value="{{ q }}" maxlength="100" placeholder="Артикул или название">
+  <button class="adm-btn-ghost" type="submit">Найти</button>
+  {% if q %}<a class="adm-btn-ghost" href="/admin/prices">Сбросить</a>{% endif %}
+</form>
+<form method="post" action="/admin/competitive-prices/run" class="mb-4">
+<input type="hidden" name="csrf" value="{{ lock_csrf }}"><button class="adm-btn" type="submit">Обновить конкурентные цены</button> <a href="/admin/competitive-prices/losses.csv" class="adm-btn-ghost">Убыточные позиции</a></form>
+<p class="adm-muted mb-5">Закрытый замок сохраняет ручную цену после обмена с 1С и обновления конкурентов. Снимите замок нужного тарифа, чтобы включить автоматический расчёт.</p>
+<div class="space-y-4">
+{% for product, mp in rows %}
+<article class="adm-card p-5">
+  <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+    <div><a class="font-bold hover:underline" href="/admin/products/{{ product.id }}">{{ product.name }}</a><p class="adm-muted font-mono mt-1">{{ product.sku }}</p></div>
+    <span class="adm-muted">{{ '🔒 Цены защищены' if product.prices_locked else '🔓 Автообновление включено' }} · <a class="underline" href="/admin/products/{{ product.id }}">Карточка товара</a></span>
+  </div>
+  <div class="flex gap-3 mb-4">
+  {% for tier, label, flag in [('wholesale','ОПТ',product.wholesale_locked),('retail','Розница',product.retail_locked)] %}
+  {% set closed = flag if flag is not none else product.prices_locked %}
+  <form method="post" action="/admin/prices/{{ product.id }}/tier-lock">
+  <input type="hidden" name="csrf" value="{{ lock_csrf }}"><input type="hidden" name="tier" value="{{ tier }}">
+  <input type="hidden" name="locked" value="{{ '0' if closed else '1' }}">
+  <button class="adm-btn-ghost" title="{{ 'Разрешить автоматическое обновление' if closed else 'Зафиксировать текущую цену' }}">{{ '🔒' if closed else '🔓' }} {{ label }}</button></form>
+  {% endfor %}</div>
+  <form method="post" action="/admin/prices/{{ product.id }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="flex gap-4 mb-3">
+    <label><input type="checkbox" name="lock_wholesale" value="1" checked> Сохранить ОПТ с замком</label>
+    <label><input type="checkbox" name="lock_retail" value="1" checked> Сохранить розницу с замком</label></div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+      {% for field, label, current, override in [
+        ('base', 'Розница', mp.our_base if mp else product.price_base, mp.override_base if mp else none),
+        ('opt', 'ОПТ', mp.our_opt if mp else product.price_opt, mp.override_opt if mp else none),
+        ('super_opt', 'СуперОПТ', mp.our_super_opt if mp else product.price_super_opt, mp.override_super_opt if mp else none)
+      ] %}
+      <div>
+        <label class="adm-label" for="{{ field }}-{{ product.id }}">{{ label }}</label>
+        <input class="adm-input" id="{{ field }}-{{ product.id }}" name="{{ field }}" type="number" min="0.01" max="99999999.99" step="0.01" value="{{ (override if override is not none else '') if moba_auto_pricing else (current if current is not none else '') }}" placeholder="{{ 'Автоматически' if moba_auto_pricing else 'Цена по запросу' }}">
+        <p class="adm-muted mt-1">Сохранено: {{ m.money(current) if current is not none else 'нет цены' }}{% if override is not none %} · вручную{% endif %}<br>Покупателю: {{ m.money(selling_price(current)) if selling_price(current) is not none else 'по запросу' }}</p>
+      </div>
+      {% endfor %}
+    </div>
+    <button class="adm-btn" type="submit">Проверить изменения</button>
+  </form>
+</article>
+{% else %}
+<div class="adm-card p-6 adm-muted">Товары не найдены.</div>
+{% endfor %}
+</div>
+{{ m.pagination(page, pages, '&q=' ~ (q|urlencode)) }}
+{% endblock %}

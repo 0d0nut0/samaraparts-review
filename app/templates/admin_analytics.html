@@ -1,11 +1,12 @@
 {% extends "admin_base.html" %}
 {% import "admin_macros.html" as m with context %}
-{% block title %}Админ — Продажи и ABC{% endblock %}
+{% block title %}Админ — Заказы и ABC{% endblock %}
 {% block admin_content %}
 <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-    <h1 class="adm-h1">Продажи и ABC-анализ</h1>
+    <h1 class="adm-h1">Заказы и ABC-анализ</h1>
     <a href="/admin/export/analytics.csv" class="adm-btn-ghost">Скачать аналитику (CSV)</a>
 </div>
+<p class="adm-muted text-sm mb-4">Учтены все неотменённые заказы, включая новые и неоплаченные. Суммы показывают спрос, а не фактическую оплату. Оплату и финансовый результат сверяйте в 1С.</p>
 
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
     {% for key, title in [("today", "Сегодня"), ("week", "7 дней"), ("month", "30 дней"), ("all", "Всё время")] %}
@@ -21,18 +22,18 @@
 </div>
 
 <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-1">ABC-анализ ассортимента</h2>
-<p class="adm-muted mb-4">A — товары, дающие первые 80% выручки; B — следующие 15%; C — последние 5% и товары без продаж.</p>
+<p class="adm-muted mb-4">A — товары, дающие первые 80% суммы заказов; B — следующие 15%; C — последние 5% и товары без заказов.</p>
 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
     {{ m.stat("Группа A", abc.counts.A ~ " поз.", m.money0(abc.revenue.A) ~ " · " ~ "%.1f"|format(abc.pct.A) ~ "%") }}
     {{ m.stat("Группа B", abc.counts.B ~ " поз.", m.money0(abc.revenue.B) ~ " · " ~ "%.1f"|format(abc.pct.B) ~ "%") }}
-    {{ m.stat("Группа C", abc.counts.C ~ " поз.", m.money0(abc.revenue.C) ~ " · без продаж: " ~ abc.unsold) }}
+    {{ m.stat("Группа C", abc.counts.C ~ " поз.", m.money0(abc.revenue.C) ~ " · без заказов: " ~ abc.unsold) }}
 </div>
 
 <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-8">
     <div class="adm-card overflow-x-auto">
-        <h3 class="px-4 pt-4 pb-2 font-bold text-gray-900 dark:text-white">Локомотивы продаж (A)</h3>
+        <h3 class="px-4 pt-4 pb-2 font-bold text-gray-900 dark:text-white">Самые востребованные товары (A)</h3>
         <table class="w-full">
-            <thead><tr><th class="adm-th">Товар</th><th class="adm-th">Выручка</th><th class="adm-th">Доля</th><th class="adm-th">Остаток</th></tr></thead>
+            <thead><tr><th class="adm-th">Товар</th><th class="adm-th">Сумма заказов</th><th class="adm-th">Доля</th><th class="adm-th">Остаток</th></tr></thead>
             <tbody>
             {% for i in abc.groups.A[:15] %}
             <tr>
@@ -42,13 +43,13 @@
                 <td class="adm-td font-mono">{{ i.stock_qty }}</td>
             </tr>
             {% else %}
-            <tr><td colspan="4" class="adm-td text-center adm-muted">Нет продаж</td></tr>
+            <tr><td colspan="4" class="adm-td text-center adm-muted">Пока нет заказов</td></tr>
             {% endfor %}
             </tbody>
         </table>
     </div>
     <div class="adm-card overflow-x-auto">
-        <h3 class="px-4 pt-4 pb-2 font-bold text-gray-900 dark:text-white">Кандидаты на акции (без продаж, большой остаток)</h3>
+        <h3 class="px-4 pt-4 pb-2 font-bold text-gray-900 dark:text-white">Кандидаты на акции (без заказов, большой остаток)</h3>
         <table class="w-full">
             <thead><tr><th class="adm-th">Товар</th><th class="adm-th">Остаток</th></tr></thead>
             <tbody>
@@ -72,7 +73,7 @@
         <tbody>
         {% for c in top_clients %}
         <tr>
-            <td class="adm-td font-semibold">{{ c.User.username }}</td>
+            <td class="adm-td font-semibold">{{ c.User.display_name }}{% if c.User.full_name %} <span class="adm-muted font-normal">{{ c.User.username }}</span>{% endif %}</td>
             <td class="adm-td">{{ 'Опт' if c.User.is_wholesale else 'Розница' }}</td>
             <td class="adm-td font-mono">{{ c.orders_count }}</td>
             <td class="adm-td font-mono">{{ m.money0(c.total_spent) }}</td>

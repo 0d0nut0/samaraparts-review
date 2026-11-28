@@ -1,0 +1,7 @@
+<nav class="purchase-steps" aria-label="Этапы оформления">
+    <ol>
+        <li class="{{ 'is-current' if step == 1 else 'is-complete' }}" {% if step == 1 %}aria-current="step"{% endif %}><a href="/cart"><span>{{ '✓' if step > 1 else '1' }}</span> Корзина</a></li>
+        <li class="{{ 'is-current' if step == 2 else ('is-complete' if step > 2 else '') }}" {% if step == 2 %}aria-current="step"{% endif %}><span class="step-label"><span>{{ '✓' if step > 2 else '2' }}</span> Оформление</span></li>
+        <li class="{{ 'is-current' if step == 3 else '' }}" {% if step == 3 %}aria-current="step"{% endif %}><span class="step-label"><span>3</span> Готово</span></li>
+    </ol>
+</nav>

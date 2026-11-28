@@ -4,12 +4,13 @@
     {% set m = last.get(t.id) %}
     <a href="/admin/chats/{{ t.id }}" class="flex items-start gap-4 px-4 py-3.5 hover:bg-paper dark:hover:bg-night transition {% if t.unread_staff %}bg-signal/10{% endif %}">
         <span class="w-10 h-10 shrink-0 rounded-full bg-ink text-white dark:bg-night-text dark:text-night grid place-items-center font-bold">
-            {{ ((t.user.username if t.user else t.name) or 'Г')[0]|upper }}
+            {{ ((t.user.display_name if t.user else t.name) or 'Г')[0]|upper }}
         </span>
         <div class="flex-1 min-w-0">
             <div class="flex items-baseline justify-between gap-3">
                 <span class="font-semibold truncate">
-                    {{ t.user.username if t.user else (t.name or 'Гость') }}
+                    <span class="adm-muted font-normal">№ {{ t.id }} · </span>
+                    {{ t.user.display_name if t.user else (t.name or 'Гость') }}
                     {% if not t.user %}<span class="adm-muted font-normal">· гость</span>{% endif %}
                     {% if t.phone %}<span class="adm-muted font-normal">· {{ t.phone }}</span>{% endif %}
                 </span>
@@ -18,7 +19,7 @@
             <div class="mt-0.5 text-sm text-muted dark:text-night-muted truncate">
                 {% if m %}{% if m.sender == 'staff' %}Вы: {% endif %}{{ m.text }}{% else %}Нет сообщений{% endif %}
             </div>
-            <div class="mt-1 adm-muted">{{ 'Ведёт: ' ~ t.manager.username if t.manager else 'Не назначено' }}</div>
+            <div class="mt-1 adm-muted">{{ 'Ведёт: ' ~ t.manager.display_name if t.manager else 'Не назначено' }}</div>
         </div>
         {% if t.unread_staff %}
         <span class="shrink-0 min-w-[24px] h-6 px-2 rounded-full bg-signal text-ink text-xs font-bold grid place-items-center tabular-nums">{{ t.unread_staff }}</span>

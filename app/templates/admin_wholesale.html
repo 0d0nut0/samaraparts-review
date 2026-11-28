@@ -17,14 +17,14 @@
         <tr>
             <td class="adm-td font-mono">#{{ a.id }}</td>
             <td class="adm-td font-mono text-xs">{{ a.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
-            <td class="adm-td font-semibold">{{ a.user.username if a.user else a.user_id }}<div class="adm-muted">{{ role_labels[a.user.role.name] if a.user else '' }}</div></td>
-            <td class="adm-td whitespace-pre-line">{{ a.company_details }}</td>
+            <td class="adm-td font-semibold">{% if a.user %}{{ a.user.display_name }}{% if a.user.full_name %} <span class="adm-muted font-normal">{{ a.user.username }}</span>{% endif %}{% else %}{{ a.user_id }}{% endif %}<div class="adm-muted">{{ role_labels[a.user.role.name] if a.user else '' }}</div></td>
+            <td class="adm-td whitespace-pre-line"><b>{{ "СУПЕРОПТ" if a.tariff == "super_wholesale" else "ОПТ" }}</b><br>{{ a.company_details }}</td>
             <td class="adm-td">{{ application_labels[a.status.name] }}</td>
             <td class="adm-td">
                 {% if a.status.name == 'PENDING' %}
                 <div class="flex gap-2">
-                    <form method="post" action="/admin/wholesale/{{ a.id }}/status"><input type="hidden" name="status" value="APPROVED"><button class="adm-btn" type="submit">Одобрить</button></form>
-                    <form method="post" action="/admin/wholesale/{{ a.id }}/status"><input type="hidden" name="status" value="REJECTED"><button class="adm-btn-danger" type="submit">Отклонить</button></form>
+                    <form method="post" action="/admin/wholesale/{{ a.id }}/status"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="status" value="APPROVED"><button class="adm-btn" type="submit">Одобрить</button></form>
+                    <form method="post" action="/admin/wholesale/{{ a.id }}/status"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="status" value="REJECTED"><button class="adm-btn-danger" type="submit">Отклонить</button></form>
                 </div>
                 {% endif %}
             </td>

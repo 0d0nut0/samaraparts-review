@@ -1,0 +1,193 @@
+"""Catalogue identities are independent of stock, accounting cost and price locks."""
+from collections import Counter
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
+import re
+from decimal import Decimal, ROUND_FLOOR
+from functools import lru_cache
+from pathlib import Path
+from types import SimpleNamespace
+
+from app.services.competitive_pricing import Offers, candidates, locked, source_for, same_conditions
+from app.services.price_matching import identity_conflicts, battery_codes, normalize_name
+from app.services.service_original import part_key
+from app.services.sp_offers import norm, FEED
+
+
+def digest(value):
+    return sha256(json.dumps(value, sort_keys=True, default=str, ensure_ascii=False).encode()).hexdigest()
+
+
+@lru_cache(maxsize=1)
+def legacy_names():
+    path = Path(__file__).resolve().parents[2] / 'deploy/catalog_aliases.json'
+    return {r['sku']: r for r in json.loads(path.read_text())} if path.exists() else {}
+
+
+def label_key(value, product_name):
+    # Both private-series label equivalences were confirmed by the owner.
+    value = value or ''
+    if re.search(r'^дисплей', product_name, re.I):
+        value = re.sub(r'(?:качество\s+)?\b(?:партс|sota)\b', 'sota', value, flags=re.I)
+    if re.search(r'^аккумулятор\b.*\biphone\b', product_name, re.I):
+        value = re.sub(r'\b(?:ориг|премиум|прем)\b', 'премиум', value, flags=re.I)
+    return normalize_name(re.sub(r'^ДМ\s+', 'Дисплей ', value, flags=re.I))
+
+
+def verified_legacy_name(p, name, printed, policy):
+    row = legacy_names().get(p.sku, {})
+    if (policy.get('onec_id') != p.onec_id or not p.onec_id
+            or printed.get('Description') not in (name, p.name)
+            or not row.get('print_name') or not printed.get('НаименованиеПолное')
+            or label_key(row['print_name'], p.name) != label_key(printed['НаименованиеПолное'], p.name)
+            or not same_conditions(name, row.get('name', ''))):
+        return {}
+    return row
+
+
+def match_catalogue(products, categories, quantities, policies, evidence, sp,
+                    regional, ml, sota, full_name, previous=None, print_names=None):
+    """Assess every product; reuse unchanged identities, never write a selling price."""
+    reference = regional.catalogue()
+    sota_reference = Offers([dict(article='sota-name:' + digest(name), name=name,
+        vendor='Sota', url=FEED, retail=values[0][0][0], wholesale=values[0][0][1],
+        meta={'available': values[0][1]}) for name, values in sota.items() if len(values) == 1])
+    ml_reference = ml.catalogue()
+    revision = digest([reference.products, ml_reference.products, sota])
+    cached = {r['sku']: r for r in (previous or {}).get('items', [])}
+    counts = Counter()
+    rows = []
+    for p in products:
+        name = full_name(p)
+        printed = (print_names or {}).get(p.onec_id, {})
+        verified_print = printed.get('НаименованиеПолное') if printed.get('Description') in (name, p.name) else None
+        legacy = verified_legacy_name(p, name, printed, policies.get(p.sku, {}))
+        complete = verified_print if part_key(verified_print or '') else legacy.get('name')
+        source = source_for(name, categories.get(p.category_id, ''), p.onec_id in sp, complete_name=complete)
+        meta = dict(sku=p.sku, id=p.onec_id, name=p.name, full_name=name,
+                    source=source, quantity=str(quantities.get(p.id, 0)),
+                    active=bool(getattr(p, 'is_active', 1)),
+                    wholesale_locked=locked(p, 'wholesale'), retail_locked=locked(p, 'retail'))
+        if source == 'excluded':
+            counts['excluded'] += 1
+            continue
+        counts['assessed'] += 1
+        in_stock = quantities.get(p.id, 0) > 0
+        protected = locked(p, 'wholesale') and locked(p, 'retail')
+        counts['in_stock' if in_stock else 'without_stock'] += 1
+        if protected:
+            counts['locked_assessed'] += 1
+        ev = evidence.get(p.sku)
+        saved = {**policies.get(p.sku, {}), **(dict(ev.evidence or {}) if ev else {})}
+        if legacy.get('moba_name'):
+            saved['moba_name'] = legacy['moba_name']
+        binding = sp.get(p.onec_id)
+        aliases = [name]
+        if legacy.get('name'):
+            aliases.append(legacy['name'])
+        if verified_print and same_conditions(name, verified_print):
+            alias = re.sub(r'^ДМ\s+', 'Дисплей ', verified_print, flags=re.I)
+            aliases.append(alias)
+            if source == 'sota' and part_key(verified_print) and battery_codes(name):
+                # Recover the service mark cut off by 1C's 100-character Description field.
+                aliases.append(re.sub(r'\bor\b', 'OR100', name, flags=re.I) + ' OR100% (SP)')
+        # Owner confirmed 2026-11-27: our iPhone battery Premium is Sota's private series.
+        if re.search(r'^аккумулятор\b.*\biphone\b', p.name, re.I):
+            for alias in [x for x in [p.name, *aliases] if same_conditions(name, x)]:
+                if re.search(r'\bпремиум\b', alias, re.I):
+                    aliases.append(re.sub(r'\bпремиум\b', '(качество Sota)', alias, flags=re.I))
+        # Owner also confirmed the Parts display series is the same Sota series.
+        if re.search(r'^дисплей', p.name, re.I):
+            for alias in aliases[:]:
+                if re.search(r'\bпартс\b', alias, re.I):
+                    aliases.append(re.sub(r'(?:качество\s+)?\bпартс\b', 'качество Sota', alias, flags=re.I))
+        aliases = list(dict.fromkeys(aliases))
+        sig = digest([10, p.onec_id, aliases, source, saved.get('moba_name'),
+                      saved.get('competitive'), binding, revision])
+        prior = cached.get(p.sku, {})
+        if prior.get('match_signature') == sig:
+            row = {**prior, **meta}
+            counts['reused'] += 1
+        else:
+            row = {**meta, 'match_signature': sig, 'matched': False,
+                   'references': [], 'price_ready': False}
+            if source == 'sota':
+                supplier_name = binding['name'] if binding else name
+                quote = sota.get(norm(supplier_name), [])
+                if len(quote) == 1:
+                    (retail, wholesale), available = quote[0]
+                    row.update(matched=True, price_ready=True, references=[dict(
+                        vendor='Sota', name=supplier_name, url=binding['url'] if binding else FEED,
+                        retail=str(retail), wholesale=str(wholesale), available=available)])
+                elif binding and norm(name) == norm(binding['name']):
+                    # A reviewed identity remains an identity when today's quote is absent.
+                    row.update(matched=True, references=[dict(vendor='Sota', name=binding['name'],
+                               url=binding['url'], available=False)])
+            if not row['matched']:
+                indexes = [ml_reference, reference, sota_reference] if source == 'ml-mos' else [reference, sota_reference]
+                hits = []
+                for alias in aliases:
+                    product = SimpleNamespace(name=alias, onec_id=p.onec_id, sku=p.sku)
+                    for index in indexes:
+                        hits = candidates(product, index, saved if alias == name or alias == legacy.get('name') else {})
+                        if alias != name:
+                            hits = [hit for hit in hits if 'frame' not in identity_conflicts(name, hit['name'])]
+                        if hits:
+                            row['matched_name'] = alias
+                            break
+                    if hits:
+                        break
+                if hits:
+                    row['matched'] = True
+                    for hit in hits:
+                        vendor = hit.get('vendor', 'Moba')
+                        available = bool(hit.get('meta', {}).get('available', hit.get('quantity', 0) > 0))
+                        if vendor == 'Moba':
+                            available = available and not hit.get('meta', {}).get('delivery', False)
+                            if 'basket' in hit:
+                                available = available and hit['basket'].get('in_stock', 0) > 0
+                        policy_source = vendor == 'Sota' if source == 'sota' else vendor == 'ML-MOS' if source == 'ml-mos' else vendor in ('Moba', 'Liberti', 'Профи')
+                        ready = available and policy_source and bool(hit.get('wholesale') or hit.get('retail'))
+                        row['price_ready'] |= ready
+                        row['references'].append(dict(vendor=vendor, article=hit['article'] if vendor != 'Sota' else None,
+                            name=hit['name'], url=hit.get('url') or hit.get('link'), available=available,
+                            wholesale=str(hit['wholesale']) if policy_source and hit.get('wholesale') else None,
+                            retail=str(hit['retail']) if policy_source and hit.get('retail') else None))
+            row['reason'] = ('matched' if row['price_ready'] else 'identity_without_current_policy_quote') if row['matched'] else 'no_confirmed_equivalent'
+        counts['matched' if row['matched'] else 'unmatched'] += 1
+        if row['matched'] and protected:
+            counts['locked_matched'] += 1
+        if row['price_ready']:
+            counts['with_policy_quote'] += 1
+        if in_stock and not row['matched']:
+            counts['in_stock_unmatched'] += 1
+        rows.append(row)
+    return dict(checked_at=datetime.now(timezone.utc).isoformat(), revision=revision,
+                summary=dict(counts), items=rows)
+
+
+def catalogue_cost_check(catalogue, products, costs):
+    """Compare confirmed costs for locked goods too; never write their prices."""
+    products = {p.sku: p for p in products}
+    losses, unknown = [], []
+    for row in catalogue['items']:
+        if not row['price_ready'] or Decimal(row['quantity']) <= 0 or not row['active']:
+            continue
+        allowed = ('Sota',) if row['source'] == 'sota' else ('ML-MOS',) if row['source'] == 'ml-mos' else ('Moba', 'Liberti', 'Профи')
+        quotes = [Decimal(r['wholesale']) for r in row['references']
+                  if r['vendor'] in allowed and r.get('wholesale')
+                  and (row['source'] == 'sota' or r['available'])]
+        if not quotes:
+            continue
+        cost = costs.get(row['id'])
+        if cost is None or cost <= 0:
+            unknown.append(row['sku'])
+            continue
+        market = (min(quotes) / 10).to_integral_value(rounding=ROUND_FLOOR) * 10
+        if market < cost:
+            p = products[row['sku']]
+            losses.append(dict(name=p.name, sku=p.sku, cost=str(cost),
+                               current=str(p.price_opt) if p.price_opt is not None else None,
+                               market=str(market), loss=str(cost - market)))
+    return dict(losses=losses, unknown_cost_products=unknown)

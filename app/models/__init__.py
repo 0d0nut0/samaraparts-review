@@ -14,3 +14,4 @@ from app.models.wholesale_application import WholesaleApplication
 from app.models.mailing import Mailing
 from app.models.analytics_snapshot import AnalyticsSnapshot
 from app.models.chat import ChatThread, ChatMessage
+from app.models.price_import import PriceImportBatch, ProductPriceEvidence

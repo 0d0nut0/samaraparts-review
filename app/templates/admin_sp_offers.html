@@ -1,0 +1,25 @@
+{% extends "admin_base.html" %}
+{% block admin_content %}
+<h1 class="text-2xl font-bold">Поставки SP</h1>
+<p class="hint mt-1">Гости видят розницу Sota. После входа действует опт поставщика.</p>
+<form method="post" class="adm-card mt-4 p-4 flex flex-wrap gap-3 items-end">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Срок поставки<input name="delivery" class="field" value="{{ delivery }}" required></label>
+    <button class="btn-secondary" name="action" value="preview">Проверить прайс Sota</button>
+    {% if digest %}<input type="hidden" name="digest" value="{{ digest }}"><button class="btn-primary" name="action" value="apply">Подтвердить изменения</button>{% endif %}
+</form>
+{% if changes %}
+<div class="mt-4 overflow-x-auto"><table class="w-full text-sm">
+<thead><tr><th>Товар</th><th>Было, розница / опт</th><th>Будет, розница / опт</th><th>Фото</th><th>Результат</th><th>Под заказ</th></tr></thead>
+<tbody>{% for c in changes %}<tr class="border-b"><td class="p-2"><a class="link" href="{{ c.row.url }}" rel="noreferrer">{{ c.name }}</a><br>{{ c.sku }}</td>
+<td>{{ c.old[:2]|join(' / ') if c.old else '—' }}</td><td>{{ c.new[:2]|join(' / ') if c.new else '—' }}</td>
+<td>{{ 'Есть' if c.row.image else 'Без фото' }}</td><td>{{ c.status }} {{ c.issue }}</td>
+<td>{% if c.old %}<form method="post" action="/admin/service-original/availability">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="sku" value="{{ c.sku }}">
+<button class="link" name="action" value="{{ 'resume' if c.paused else 'pause' }}">{{ 'Разрешить при обновлении' if c.paused else 'Приостановить' }}</button>
+</form>{% else %}После импорта{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+<h2 class="font-semibold mt-6">Изменения предложений</h2>
+{% for e in events %}<p class="text-sm">{{ e.created_at.strftime('%d.%m.%Y') }} · {{ e.sku }} · {{ e.detail.status }} · {{ (e.detail.new[:2]|join(' / ')) ~ ' ₽' if e.detail.new else '' }}</p>{% else %}<p class="hint">Изменений пока нет.</p>{% endfor %}
+<h2 class="font-semibold mt-6">Обмен штрихкодами</h2>
+{% for e in barcode_events %}<p class="text-sm">{{ e.detail.name }} · {{ e.detail.before|join(', ') or '—' }} → {{ e.detail.after|join(', ') or '—' }} · {{ e.detail.status }} {{ e.detail.comment }}</p>{% else %}<p class="hint">Изменений и конфликтов пока нет.</p>{% endfor %}
+{% endblock %}

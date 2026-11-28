@@ -10,7 +10,7 @@
 Фото уменьшаются до 900 px и сохраняются в media/products/ (раздаётся по /media/products/…).
 Поддерживаются имена, испорченные распаковкой zip (UTF-8, прочитанный как CP866).
 
-  python -m scripts.attach_photos "C:/…/СайтФотографии" [--dry-run]
+  python -m scripts.attach_photos "C:/…/СайтФотографии" [--dry-run] [--only-missing]
 """
 import argparse
 import hashlib
@@ -126,6 +126,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("photos")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--only-missing", action="store_true", help="только товарам без фото, имеющиеся фото не трогать")
     args = ap.parse_args()
 
     index = collect_photos(args.photos)
@@ -135,6 +136,8 @@ def main() -> None:
         products = db.execute(select(Product)).scalars().all()
         mps = {m.sku: m for m in db.execute(select(MobaPrice)).scalars()}
         for p in products:
+            if args.only_missing and (p.image_url or (p.sku in mps and mps[p.sku].image)):
+                continue
             kind, digits, quals, tokens = features(p.name)
             cands = index.get((kind, digits, quals)) if kind and digits else None
             if not cands:

@@ -1,5 +1,5 @@
 """
-Точка входа приложения Parts.Site.
+Точка входа приложения ПАРТС (samaraparts.com).
 Здесь собираются все роутеры, подключаются middleware и задаётся порядок их исполнения.
 """
 
@@ -7,15 +7,18 @@ import asyncio
 import sys
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 from types import SimpleNamespace
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
-from fastapi.responses import RedirectResponse, HTMLResponse
+from fastapi.responses import RedirectResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.sessions import SessionMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from sqlalchemy import select
 
 from app.config import SECRET_KEY, HTTPS_ONLY, settings
@@ -24,8 +27,8 @@ from app.models.city import City
 from app.models.user import User
 from app.services import accounts
 from app import seo
-from app.routers import auth, cart, catalog, admin, chat, checkout, onec, pages, tg
-from app.templating import templates
+from app.routers import auth, cart, catalog, admin, chat, checkout, onec, pages, tg, feed, cost_import, excel_prices
+from app.templating import CSS_BUILD, templates
 from app.shop_info import SHOP
 
 @asynccontextmanager
@@ -36,6 +39,8 @@ async def lifespan(_: FastAPI):
             "Windows: запустите uvicorn с --loop asyncio:SelectorEventLoop (или с --reload) — "
             "psycopg async несовместим с ProactorEventLoop"
         )
+
+    # Selling prices are published only by the verified 1C pipeline.
     yield
 
 
@@ -65,16 +70,81 @@ async def html_error_page(request: Request, exc: StarletteHTTPException):
 # ПОСЛЕ SessionMiddleware → значит add_middleware(SessionMiddleware) идёт ПОСЛЕДНИМ.
 # ---------------------------------------------------------------------------
 
+# eval нужен только Tailwind в браузере (режим разработки без собранного CSS)
+SCRIPT_EVAL = "" if CSS_BUILD else " 'unsafe-eval'"
+
+
+_STATE_CHANGING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+# The 1C protocol uses independent HTTP Basic authentication, not browser cookies.
+_CSRF_EXEMPT_PATHS = frozenset({"/1c_exchange", "/1c_exchange.php"})
+
+
+def _origin_parts(value: str, *, allow_path: bool = False):
+    """Parse a strict HTTP origin, rejecting opaque and credentialed URLs."""
+    try:
+        parsed = urlsplit(value)
+        scheme = parsed.scheme.lower()
+        host = parsed.hostname
+        if (scheme not in {"http", "https"} or not host
+                or parsed.username is not None or parsed.password is not None):
+            return None
+        if not allow_path and (parsed.path not in ("", "/") or parsed.query or parsed.fragment):
+            return None
+        port = parsed.port
+        if port is None:
+            port = 443 if scheme == "https" else 80
+        return scheme, host.rstrip(".").lower(), port
+    except ValueError:
+        return None
+
+
+def _same_origin_request(request: Request) -> bool:
+    """Browser CSRF origin comparison; Host is pinned by TrustedHostMiddleware."""
+    target = _origin_parts(str(request.base_url), allow_path=True)
+    if target is None:
+        return False
+    if "origin" in request.headers:
+        source = _origin_parts(request.headers["origin"])
+    elif "referer" in request.headers:
+        source = _origin_parts(request.headers["referer"], allow_path=True)
+    else:
+        return request.headers.get("sec-fetch-site", "").lower() == "same-origin"
+    return source is not None and source == target
+
+
+def _trusted_hosts() -> list[str]:
+    """Build a fail-closed Host allowlist from the public site URL."""
+    primary = urlsplit(settings.SITE_URL).hostname
+    if not primary:
+        raise ValueError("SITE_URL must include a hostname")
+    hosts = [primary.lower()]
+    hosts.extend(item.strip().lower() for item in settings.ALLOWED_HOSTS.split(",") if item.strip())
+    if not HTTPS_ONLY:
+        hosts.extend(("localhost", "127.0.0.1", "testserver"))
+    if any("*" in host or "/" in host or ":" in host or "@" in host for host in hosts):
+        raise ValueError("ALLOWED_HOSTS must contain only exact hostnames")
+    return list(dict.fromkeys(hosts))
+
+
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
     """
     Добавляем HTTP-заголовки безопасности (OWASP рекомендации).
     """
+    if (request.method.upper() in _STATE_CHANGING_METHODS
+            and request.url.path not in _CSRF_EXEMPT_PATHS
+            and not _same_origin_request(request)):
+        headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
+        if "application/json" in request.headers.get("accept", "") or "application/json" in request.headers.get("content-type", ""):
+            return JSONResponse({"detail": "Cross-site request rejected"}, status_code=403, headers=headers)
+        return HTMLResponse(
+            '<!doctype html><html lang="ru"><meta charset="utf-8"><title>Запрос отклонён</title>'
+            '<body><h1>Запрос отклонён</h1><p>Обновите страницу и повторите действие.</p></body></html>',
+            status_code=403, headers=headers,
+        )
     if Path(settings.MAINTENANCE_FILE).is_file() and not request.url.path.startswith(('/auth/', '/static/', '/favicon')):
         return HTMLResponse('<!doctype html><html lang="ru"><meta charset="utf-8"><title>Обновляем каталог — ПАРТС</title><body style="font:18px Arial;max-width:600px;margin:15vh auto;padding:24px;color:#004c35"><h1>Обновляем каталог</h1><p>Загружаем актуальные товары и наличие из 1С. Пожалуйста, зайдите немного позже.</p></body></html>', status_code=503,
                             headers={'Retry-After':'60','Cache-Control':'no-store'})
-    if HTTPS_ONLY and request.url.scheme == "http" and request.url.hostname not in ("127.0.0.1", "localhost", "testserver"):
-        return RedirectResponse(str(request.url.replace(scheme="https")), status_code=308)
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-XSS-Protection"] = "1; mode=block"
@@ -88,15 +158,19 @@ async def add_security_headers(request: Request, call_next):
         "default-src 'self'; "
         "style-src 'self' 'unsafe-inline'; "
         "font-src 'self'; "
-        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://telegram.org; "
+        f"script-src 'self' 'unsafe-inline'{SCRIPT_EVAL} https://telegram.org https://www.googletagmanager.com; "
         "img-src 'self' data: https:; "
-        "connect-src 'self'; "
+        "connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com; "
         "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org;"
     )
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
     if request.url.path.startswith(("/admin", "/auth", "/checkout", "/cart", "/chat", "/tg")):
         response.headers["Cache-Control"] = "no-store"  # личные страницы не кэшируются браузером и прокси
+    elif request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "public, max-age=86400"  # сутки; после — проверка по ETag
+    elif request.url.path.startswith("/media/"):
+        response.headers["Cache-Control"] = "public, max-age=604800"  # фото товаров меняются редко
     return response
 
 @app.middleware("http")
@@ -106,6 +180,10 @@ async def add_user_to_request(request: Request, call_next):
     Шаблоны могут читать {{ request.state.user }} без дополнительных зависимостей.
     """
     request.state.user = None
+    if request.url.path in ("/health", "/ready"):
+        request.state.cities = []
+        request.state.city = None
+        return await call_next(request)
     user_id = request.session.get("user_id")
 
     async with AsyncSessionLocal() as db:
@@ -132,7 +210,7 @@ async def _active_cities(db) -> list:
     """Активные города с кэшем на 5 минут — список нужен в шапке на каждой странице."""
     global _cities_cache
     if time.monotonic() - _cities_cache[0] > 300:
-        rows = (await db.execute(select(City).where(City.is_active.is_(True)).order_by(City.id))).scalars().all()
+        rows = (await db.execute(select(City).where(City.is_active.is_(True), City.name == "Самара").order_by(City.id))).scalars().all()
         order = {branch["name"]: i for i, branch in enumerate(SHOP["branches"])}
         rows.sort(key=lambda city: (order.get(city.name, len(order)), city.id))
         _cities_cache = (time.monotonic(), [SimpleNamespace(id=c.id, name=c.name) for c in rows])
@@ -149,14 +227,46 @@ app.add_middleware(
     https_only=HTTPS_ONLY,       # True на продакшне за HTTPS
 )
 
+
+class ExternalHttps:
+    """На продакшене HTTPS завершает прокси (Traefik хостинга, Cloudflare Tunnel) и сам перенаправляет http → https.
+    Цепочка прокси может передать приложению X-Forwarded-Proto: http — тогда редирект на https зацикливается,
+    а ссылки (base_url, url_for) получаются http. Поэтому внешние запросы при HTTPS_ONLY считаем https."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] in ("http", "websocket"):
+            host = dict(scope.get("headers") or []).get(b"host", b"").split(b":")[0]
+            if host not in (b"127.0.0.1", b"localhost", b"testserver"):
+                scope = dict(scope, scheme="https" if scope["type"] == "http" else "wss")
+        await self.app(scope, receive, send)
+
+
+# Сжатие: HTML каталога ~100 КБ и tailwind.js ~400 КБ сжимаются в 5–8 раз (потоки событий не сжимаются)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+
+if HTTPS_ONLY:
+    app.add_middleware(ExternalHttps)
+
+# Host must not be attacker-controlled when used for CSRF origin comparisons.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=_trusted_hosts(), www_redirect=False)
+
 # ---------------------------------------------------------------------------
 # Роутеры
 # ---------------------------------------------------------------------------
 
 @app.get("/")
 def root():
-    """Перенаправляет с корня на каталог."""
-    return RedirectResponse(url="/catalog")
+    """Перенаправляет с корня на каталог (постоянно — поисковики склеивают главную с каталогом)."""
+    return RedirectResponse(url="/catalog", status_code=301)
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    """Браузеры и поисковые роботы запрашивают /favicon.ico сами — отдаём наш значок."""
+    return RedirectResponse(url="/static/favicon.svg", status_code=301)
 
 
 @app.post("/city")
@@ -164,8 +274,11 @@ async def choose_city(request: Request):
     """Выбор города в шапке: запоминаем в сессии и возвращаем на ту же страницу."""
     form = await request.form()
     try:
-        request.session["city_id"] = int(form.get("city_id", ""))
-    except ValueError:
+        candidate = int(form.get("city_id", ""))
+        # Never accept a hidden city's ID from an old bookmark or crafted form.
+        if candidate in {city.id for city in request.state.cities}:
+            request.session["city_id"] = candidate
+    except (ValueError, TypeError):
         pass
     back = request.headers.get("referer") or "/catalog"
     return RedirectResponse(url=back if back.startswith(str(request.base_url)) else "/catalog", status_code=303)
@@ -175,6 +288,20 @@ async def choose_city(request: Request):
 def health():
     """Health-check для мониторинга."""
     return {"status": "ok"}
+
+
+@app.get("/ready", include_in_schema=False)
+async def ready():
+    """503 if PostgreSQL or Redis is unavailable; no credentials in output."""
+    from app.services.readiness import readiness
+
+    dependencies = await readiness()
+    healthy = all(dependencies.values())
+    return JSONResponse(
+        status_code=200 if healthy else 503,
+        content={"status": "ready" if healthy else "unavailable", "dependencies": dependencies},
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 # Фото товаров (scripts/attach_photos.py кладёт их в media/products)
@@ -189,8 +316,11 @@ app.include_router(cart.router)
 app.include_router(checkout.router)
 app.include_router(auth.router)
 app.include_router(admin.router)
+app.include_router(excel_prices.router)
+app.include_router(cost_import.router)
 app.include_router(pages.router)
 app.include_router(chat.router)
 app.include_router(onec.router)
 app.include_router(seo.router)
+app.include_router(feed.router)
 app.include_router(tg.router)

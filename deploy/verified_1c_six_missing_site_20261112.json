@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "batch_id": "1c-existing-6-prices-site-20261112",
+  "price_origin": "1c_existing_current_manual_rub_tariffs",
+  "goods": [
+    {
+      "sku": "00-00000321",
+      "guid": "b1b7e74f-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Infinix BL-45CX (Note 40 Pro+ 5G) - Премиум",
+      "opt": "800",
+      "retail": "960",
+      "has_moba": false
+    },
+    {
+      "sku": "00-00001365",
+      "guid": "0b2e5156-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Infinix Hot 12 Pro (Черный) - в рамке OR",
+      "opt": "920",
+      "retail": "1104",
+      "has_moba": false
+    },
+    {
+      "sku": "00-00002694",
+      "guid": "7a7ba508-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Xiaomi Mi Note 10 (Черный) - OLED",
+      "opt": "3090",
+      "retail": "3708",
+      "has_moba": false
+    },
+    {
+      "sku": "00-00002696",
+      "guid": "7a7ba50a-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Xiaomi Mi Note 10/Note 10 Pro/Note 10 Lite (Черный) - OLED",
+      "opt": "3090",
+      "retail": "3708",
+      "has_moba": false
+    },
+    {
+      "sku": "00-00002926",
+      "guid": "90e65b86-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Xiaomi Redmi Note 13 Pro 4G/Poco M6 Pro 4G (23117RA68G/2312FPCA6G)",
+      "opt": "1000",
+      "retail": "1200",
+      "has_moba": false
+    },
+    {
+      "sku": "00-00006572",
+      "guid": "d5a1f787-d6eb-11f1-a2af-00155d01c829",
+      "name": "Шлейф для Huawei Honor 10 Lite (HRY-LX1) плата на системный разъем/разъем гарнитуры/микрофон - Преми",
+      "opt": "200",
+      "retail": "240",
+      "has_moba": false
+    }
+  ]
+}

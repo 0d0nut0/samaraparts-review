@@ -20,7 +20,6 @@ import json
 import re
 from decimal import Decimal
 
-from playwright.async_api import async_playwright
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
@@ -54,7 +53,7 @@ def refresh_categories() -> None:
     global CATEGORIES
     CATEGORIES = load_categories()
 
-def extract_products_from_html(html: str) -> list[dict]:
+def extract_products_from_html(html: str, *, reject_conflicts=False) -> list[dict]:
     """Читает публичные товары из JSON, в том числе из HTML-атрибута x-data.
 
     На текущем сайте массив находится в атрибуте с &quot;, а не только
@@ -75,6 +74,9 @@ def extract_products_from_html(html: str) -> list[dict]:
             continue
         for item in items:
             if item.get("article"):
+                old = result.get(item['article'])
+                if reject_conflicts and old and any(old.get(k) != item.get(k) for k in ('id','article','name','link','price','discountPrice')):
+                    raise ValueError('Moba returned conflicting records for one article')
                 result.setdefault(item["article"], item)
     return list(result.values())
 
@@ -180,11 +182,11 @@ async def parse_category(page, category_path: str) -> list[dict]:
 
 
 def save_products(db: Session, products: list[dict]) -> int:
-    raise RuntimeError('Используйте run_parser.py --apply: он сопоставляет наш каталог и применяет единую политику цен')
+    raise RuntimeError('Используйте run_parser.py --fetch-only: он сопоставляет наш каталог и применяет единую политику цен')
 
 
 async def parse_all_categories() -> None:
-    raise RuntimeError('Используйте python run_parser.py --apply для полного проверенного снимка Moba')
+    raise RuntimeError('Используйте python run_parser.py --fetch-only для полного проверенного снимка Moba')
 
 
 if __name__ == '__main__':

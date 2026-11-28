@@ -32,6 +32,13 @@ class StockSnapshotTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(db.scalar(select(Stock.quantity).where(Stock.product_id==other.id)),0)
             result=await apply_stock_snapshot(adapter,self.source());db.flush()
             self.assertEqual(result['stock_changed_rows'],0)
+            from datetime import datetime
+            order.onec_exported_at = datetime(2026, 11, 1)
+            db.flush()
+            # Live 1C proved: acceptance of the order need not create a reserve.
+            result = await apply_stock_snapshot(adapter, self.source())
+            self.assertEqual(result['stock_units'], 5)
+            self.assertEqual(result['unverified_order_held_units'], 1)
             order.status=OrderStatus.CANCELLED;db.flush()
             self.assertEqual((await apply_stock_snapshot(adapter,self.source()))['stock_units'],6)
         engine.dispose()

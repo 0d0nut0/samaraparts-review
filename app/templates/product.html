@@ -1,16 +1,17 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui with context %}
-{% block title %}{{ moba_price.name }} — купить в {{ shop.cities_in }} | ПАРТС{% endblock %}
-{% block description %}{% set bp0 = buyer_prices(moba_price, false) %}{{ moba_price.name }}, артикул {{ sku }}. {% if bp0.price is not none %}Цена {{ "{:,.0f}".format(bp0.price).replace(",", " ") }} ₽. {% endif %}Наличие на складе в {{ shop.cities_in }}, самовывоз и доставка, опт для сервисных центров.{% endblock %}
+{% block title %}{{ moba_price.name|public_name }} — купить в {{ shop.cities_in }} | ПАРТС{% endblock %}
+{% block description %}{% set bp0 = buyer_prices(moba_price, false) %}{{ moba_price.name|public_name }}, артикул {{ sku }}. {% if bp0.price is not none %}Цена {{ "{:,.0f}".format(bp0.price).replace(",", " ") }} ₽. {% endif %}Наличие на складе в {{ shop.stock_cities_in }}, самовывоз и доставка, опт для сервисных центров.{% endblock %}
 {% block og_type %}product{% endblock %}
-{% block og_image %}{% if moba_price.image %}<meta property="og:image" content="{{ moba_price.image if moba_price.image.startswith('http') else seo.absolute(moba_price.image) }}">{% else %}{{ super() }}{% endif %}{% endblock %}
+{% block og_image %}{% set photo = product_photo(moba_price) %}{% if photo %}<meta property="og:image" content="{{ photo if photo.startswith('http') else seo.absolute(photo) }}">{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block head %}
-{% set bp0 = buyer_prices(moba_price, false) %}{% set total0 = namespace(n=0) %}{% for stock, c in stocks %}{% set total0.n = total0.n + stock.quantity %}{% endfor %}
-{{ seo.product(moba_price, bp0.price, total0.n > 0, path, moba_price.image) }}
+{% set bp0 = buyer_prices(moba_price, wholesale, authenticated=(request.state.user is not none), price_type=(request.state.user.effective_price_type if request.state.user else none)) %}{% set total0 = namespace(n=0) %}{% for stock, c in stocks %}{% set total0.n = total0.n + stock.quantity %}{% endfor %}
+{{ seo.product(moba_price, bp0.price, total0.n > 0, path, product_photo(moba_price), moba_price.sp_delivery) }}
 {{ seo.breadcrumbs(seo.crumbs(path) + [(moba_price.name, "/catalog/" ~ sku)]) }}
 {% endblock %}
 
 {% block content %}
+{% set photo = product_photo(moba_price) %}
 {% set bp = buyer_prices(moba_price, wholesale, authenticated=(request.state.user is not none), price_type=(request.state.user.effective_price_type if request.state.user else none)) %}{% set price = bp.price %}
 {% set in_city = namespace(city=0, total=0) %}
 {% for stock, c in stocks %}{% set in_city.total = in_city.total + stock.quantity %}{% if city and c.id == city.id %}{% set in_city.city = stock.quantity %}{% endif %}{% endfor %}
@@ -20,27 +21,36 @@
     {% for n in path %}<span aria-hidden="true">/</span><a href="/catalog?cat={{ n.slug }}" class="hover:text-ink dark:hover:text-night-text">{{ n.name }}</a>{% endfor %}
 </nav>
 
-<div class="grid lg:grid-cols-[1fr_380px] gap-6 lg:gap-10 items-start">
+<div class="product-layout grid lg:grid-cols-[1fr_380px] gap-6 lg:gap-10 items-start">
     <div class="min-w-0">
         <div class="flex items-start gap-4">
-            {% if not moba_price.image %}
-            <span class="w-16 h-16 shrink-0 rounded-xl bg-white dark:bg-night-surface border border-line dark:border-night-line grid place-items-center text-ink/70 dark:text-night-muted">{{ ui.part_icon(moba_price.name, 'w-9 h-9') }}</span>
+            {% if not photo %}
+            <span class="product-placeholder product-heading-placeholder w-16 h-16 shrink-0 rounded-xl border border-line grid place-items-center">{{ ui.part_icon(moba_price.name, 'w-9 h-9') }}</span>
             {% endif %}
             <div class="min-w-0">
-                <h1 class="text-2xl sm:text-[28px] font-bold leading-tight tracking-tight">{{ moba_price.name }}</h1>
-                <button type="button" class="mt-2 inline-flex items-center gap-1.5 sku text-[13px] hover:text-ink dark:hover:text-night-text"
+                <h1 class="text-2xl sm:text-[28px] font-bold leading-tight tracking-tight">{{ display_title|public_name }}</h1>
+                <button type="button" class="mt-2 -ml-2 px-2 inline-flex min-h-11 items-center gap-1.5 sku text-[13px] rounded-md hover:text-ink dark:hover:text-night-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal"
                         onclick="navigator.clipboard && navigator.clipboard.writeText('{{ sku|e }}').then(() => toast('Артикул скопирован'))"
-                        title="Скопировать артикул">
-                    {{ sku }}
+                        title="Скопировать артикул" aria-label="Скопировать артикул {{ sku }}">
+                    Артикул {{ sku }}
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>
                 </button>
+                {% if barcodes %}<p class="sku">Штрихкод · {{ barcodes|join(" · ") }}</p>{% endif %}
             </div>
         </div>
 
-        {% if moba_price.image %}
-        <figure class="mt-6 card p-4 bg-white">
-            <img src="{{ moba_price.image }}" alt="{{ moba_price.name }}" class="mx-auto max-h-[420px] w-auto object-contain">
+        {% if photo %}
+        <figure class="product-gallery mt-6 card p-4 bg-white">
+            <a href="{{ photo }}" data-gallery-link aria-label="Увеличить фотографию товара"><img src="{{ photo }}" {% if photo_srcset(photo) %}srcset="{{ photo_srcset(photo) }}" sizes="(max-width:767px) 90vw, 700px"{% endif %} alt="{{ moba_price.name|public_name }}" decoding="async" class="mx-auto max-h-[420px] w-auto object-contain"></a>
+            <figcaption>Нажмите на фото, чтобы рассмотреть деталь</figcaption>
         </figure>
+        {% if gallery|length > 1 %}
+        <ul class="mt-3 grid grid-cols-3 gap-3" aria-label="Дополнительные фотографии">
+            {% for image in gallery if image != photo %}
+            <li><a href="{{ image }}" data-gallery-link><img src="{{ image }}" {% if photo_srcset(image) %}srcset="{{ photo_srcset(image) }}" sizes="200px"{% endif %} alt="{{ moba_price.name|public_name }} — фото {{ loop.index + 1 }}" class="w-full h-24 rounded-lg object-contain bg-white" loading="lazy" decoding="async"></a></li>
+            {% endfor %}
+        </ul>
+        {% endif %}
         {% endif %}
 
         <section class="mt-8" aria-labelledby="stock-title">
@@ -50,41 +60,52 @@
                 <div class="flex items-center justify-between gap-4 px-4 py-3 {% if city and c.id == city.id %}bg-signal/10{% endif %}">
                     <span class="font-medium">{{ c.name }}{% if city and c.id == city.id %} <span class="hint font-normal">— ваш город</span>{% endif %}</span>
                     {% if stock.quantity > 0 %}
-                    <span class="stock-ok font-semibold tabular-nums">{{ stock.quantity }} шт.</span>
+                    <span class="stock-ok font-semibold"><span aria-hidden="true">✓</span> В наличии</span>
                     {% else %}
-                    <span class="stock-no">нет</span>
+                    <span class="stock-no">{{ "Под заказ · " ~ moba_price.sp_delivery if moba_price.sp_delivery else "Нет в наличии" }}</span>
                     {% endif %}
                 </div>
                 {% else %}
-                <div class="px-4 py-3 text-muted">Нет данных об остатках — уточните по телефону <a class="link" href="{{ shop_contact(request.state.city).phone_href }}">{{ shop_contact(request.state.city).phone }}</a>.</div>
+                <div class="px-4 py-3 text-muted">{% if moba_price.sp_delivery %}Под заказ · {{ moba_price.sp_delivery }}{% else %}Нет данных об остатках — уточните по телефону <a class="link" href="{{ shop_contact(request.state.city).phone_href }}">{{ shop_contact(request.state.city).phone }}</a>.{% endif %}</div>
                 {% endfor %}
             </div>
             {% if in_city.city == 0 and in_city.total > 0 %}
-            <p class="hint mt-2">В вашем городе нет, но есть на другом складе — выберите его город при оформлении заказа.</p>
+            <p class="hint mt-2">На складе Самары сейчас нет нужного количества — уточните срок поставки у менеджера.</p>
             {% endif %}
         </section>
 
-        {% if (product and product.description) or specs %}
-        <section class="mt-8" aria-labelledby="about-title">
-            <h2 id="about-title" class="text-lg font-bold mb-3">О товаре</h2>
-            {% if product and product.description %}<p class="max-w-prose leading-relaxed text-ink/90 dark:text-night-text/90">{{ product.description }}</p>{% endif %}
-            {% if specs %}
-            <dl class="mt-4 card divide-y divide-line dark:divide-night-line text-sm">
-                {% for spec in specs %}
-                <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-4 px-4 py-2.5"><dt class="text-muted dark:text-night-muted">{{ spec.key }}</dt><dd>{{ spec.value }}</dd></div>
-                {% endfor %}
-            </dl>
-            {% endif %}
-        </section>
-        {% endif %}
     </div>
 
     <!-- Покупка -->
-    <aside class="card p-5 lg:sticky lg:top-24" aria-label="Покупка">
+    <aside aria-label="Покупка">
+        <section class="card purchase-panel p-5 sm:p-6 lg:sticky lg:top-24">
+        {% if options %}
+        <div class="mb-5">
+            <h2 class="text-sm font-bold mb-3">Доступные варианты дисплея</h2>
+            {{ ui.variant_picker(options, related_stocks, city, wholesale, sku) }}
+        </div>
+        {% elif single_alternative %}
+        <div class="mb-5 rounded-xl border border-line dark:border-night-line p-3.5 text-sm">
+            <div class="font-semibold">В наличии другой вариант</div>
+            <a class="link mt-1 inline-block" href="/catalog/{{ single_alternative.product.sku|urlencode }}">{{ single_alternative.label }} · Перейти к товару</a>
+        </div>
+        {% endif %}
+        {% if selected_option %}
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+            <span class="rounded-full bg-paper dark:bg-night px-3 py-1 text-xs font-bold">{{ 'Качество уточняется' if selected_option.grade == 'Другие варианты' else selected_option.label }}</span>
+            {% if selected_option.detail and selected_option.grade not in ('OR', '100% OR', 'ПАРТС') %}<span class="hint">{{ selected_option.detail }}</span>{% endif %}
+        </div>
+        {% endif %}
+        {% if selected_option and selected_option.detail and selected_option.grade in ('OR', '100% OR', 'ПАРТС') %}
+        <details class="mb-3 text-xs text-muted dark:text-night-muted">
+            <summary class="cursor-pointer hover:underline">Характеристики варианта</summary>
+            <p class="mt-1">{{ selected_option.detail }}</p>
+        </details>
+        {% endif %}
         {% if price is none %}
         <div class="text-2xl font-bold">Цена по запросу</div>
-        <p class="hint mt-1">Товар есть в поставке — менеджер назовёт цену и зарезервирует его.</p>
-        <div class="mt-4 text-sm">{{ ui.stock_line(in_city if stocks else none, city) }}</div>
+        <p class="hint mt-1">{% if in_city.total > 0 or moba_price.sp_delivery %}Цена уточняется у менеджера.{% else %}Нет в наличии — товар пока недоступен для заказа.{% endif %}</p>
+        <div class="mt-4 text-sm">{{ ui.stock_line(in_city if stocks else none, city, moba_price.sp_delivery) }}</div>
         <button type="button" class="btn-primary w-full mt-5" onclick='openChat({{ ("Подскажите цену: " ~ moba_price.name ~ " (" ~ sku ~ ")")|tojson }})'>Узнать цену в чате</button>
         <a href="{{ shop_contact(request.state.city).phone_href }}" class="btn-quiet w-full mt-1">или позвонить: {{ shop_contact(request.state.city).phone }}</a>
         {% else %}
@@ -92,33 +113,30 @@
             <span class="price text-[32px] leading-none">{{ ui.money(price) }}</span>
             {% if bp.wholesale %}<span class="hint">оптовая цена</span>{% endif %}
         </div>
-        <div class="mt-3 text-sm">
-            {% if request.state.user %}
-            <p>Ваша цена действует при самовывозе и доставке.</p>
-        {% endif %}
-        </div>
+        {% if bp.wholesale and bp.regular_price and bp.regular_price > price %}<div class="text-xs text-gray-500 dark:text-gray-400 mt-2">Розница: {{ ui.money(bp.regular_price) }}</div>{% endif %}
+        <div class="mt-4 text-sm">{{ ui.stock_line(in_city if stocks else none, city, moba_price.sp_delivery) }}</div>
 
-        <div class="mt-4 text-sm">{{ ui.stock_line(in_city if stocks else none, city) }}</div>
-
-        {% if in_city.total == 0 %}
-        <div class="mt-5 rounded-lg bg-paper dark:bg-night px-4 py-3 text-sm">Сейчас нет на складе. Привезём под заказ — менеджер подскажет срок.</div>
-        <button type="button" class="btn-primary w-full mt-3" onclick='openChat({{ ("Под заказ: " ~ moba_price.name ~ " (" ~ sku ~ "). Когда будет?")|tojson }})'>Заказать под поставку</button>
+        {% if in_city.total == 0 and not moba_price.sp_delivery %}
+        <div class="mt-5 rounded-lg bg-paper dark:bg-night px-4 py-3 text-sm">Нет в наличии. Оформление покупки временно недоступно.</div>
+        <button type="button" class="btn-quiet w-full mt-3" onclick='openChat({{ ("Когда появится в наличии: " ~ moba_price.name ~ " (" ~ sku ~ ")")|tojson }})'>Уточнить поступление</button>
         {% else %}
         <form id="buy-form" class="mt-5 flex gap-2" hx-post="/cart/add" hx-swap="none" data-add-to-cart data-name="{{ moba_price.name[:60] }}">
             <input type="hidden" name="sku" value="{{ sku }}">
             <div class="flex items-center rounded-lg border border-line dark:border-night-line">
-                <button type="button" class="w-10 h-11 text-lg text-muted hover:text-ink" onclick="step(-1)" aria-label="Меньше">−</button>
+                <button type="button" class="w-11 h-11 text-lg text-muted hover:text-ink" onclick="step(-1)" aria-label="Меньше">−</button>
                 <label class="sr-only" for="qty">Количество</label>
                 <input id="qty" type="number" name="qty" value="1" min="1" max="999" inputmode="numeric"
                        class="w-12 h-11 text-center bg-transparent font-semibold tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none">
-                <button type="button" class="w-10 h-11 text-lg text-muted hover:text-ink" onclick="step(1)" aria-label="Больше">+</button>
+                <button type="button" class="w-11 h-11 text-lg text-muted hover:text-ink" onclick="step(1)" aria-label="Больше">+</button>
             </div>
             <button type="submit" class="btn-primary flex-1" data-done="✓ Добавлено">В корзину</button>
         </form>
         {% endif %}
-        <a href="/cart" class="mt-2 btn-quiet w-full">Перейти в корзину</a>
-        <button type="button" class="btn-quiet w-full" onclick='openChat({{ ("Вопрос по товару: " ~ moba_price.name ~ " (" ~ sku ~ ")
-")|tojson }})'>Спросить менеджера о товаре</button>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mt-4 text-sm">
+        <a href="/cart" class="link">Перейти в корзину</a>
+        <button type="button" class="link" onclick='openChat({{ ("Вопрос по товару: " ~ moba_price.name ~ " (" ~ sku ~ ")
+")|tojson }})'>Спросить менеджера</button>
+        </div>
         {% endif %}
 
         <ul class="mt-4 pt-4 border-t border-line dark:border-night-line grid gap-1.5 text-[13px] text-muted dark:text-night-muted">
@@ -126,8 +144,18 @@
             <li><a href="/delivery" class="link">Доставка</a> по городу и транспортными компаниями</li>
             <li><a href="/warranty" class="link">Проверка и возврат</a> при получении</li>
         </ul>
+        </section>
+
+
     </aside>
 </div>
+
+{% if photo %}
+<dialog class="photo-dialog" data-photo-dialog aria-label="Фотография товара">
+    <form method="dialog"><button type="submit" aria-label="Закрыть фотографию">✕</button></form>
+    <img src="{{ photo }}" alt="{{ moba_price.name|public_name }}">
+</dialog>
+{% endif %}
 
 {% if related %}
 <section class="mt-14" aria-labelledby="related-title">
@@ -143,9 +171,9 @@
 <div data-bottom-bar class="lg:hidden fixed inset-x-0 bottom-0 z-20 bg-white/95 dark:bg-night-surface/95 backdrop-blur border-t border-line dark:border-night-line px-4 py-3 flex items-center gap-3">
     <div class="min-w-0">
         <div class="price text-lg leading-none">{{ ui.money(price) }}</div>
-        <div class="text-xs mt-1 truncate">{{ ui.stock_line(in_city if stocks else none, city) }}</div>
+        <div class="text-xs mt-1 truncate">{{ ui.stock_line(in_city if stocks else none, city, moba_price.sp_delivery) }}</div>
     </div>
-    {% if in_city.total > 0 %}
+    {% if in_city.total > 0 or moba_price.sp_delivery %}
     <button type="button" class="btn-primary ml-auto" onclick="htmx.trigger('#buy-form', 'submit')">В корзину</button>
     {% else %}
     <button type="button" class="btn-primary ml-auto" onclick='openChat({{ ("Под заказ: " ~ moba_price.name ~ " (" ~ sku ~ "). Когда будет?")|tojson }})'>Под заказ</button>

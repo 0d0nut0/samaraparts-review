@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from collections import defaultdict
 from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
-from urllib.parse import quote, urlencode, urlsplit
+from urllib.parse import quote, urlencode, urlsplit, urljoin
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -45,10 +45,10 @@ class OneCClient:
     def close(self):
         self.client.close()
 
-    def get(self, resource, params=None):
+    def _get_url(self, url):
         for attempt in range(3):
             try:
-                response = self.client.get(query_url(self.base, resource, params))
+                response = self.client.get(url)
                 if response.status_code >= 500 and attempt < 2:
                     time.sleep(attempt + 1)
                     continue
@@ -59,14 +59,52 @@ class OneCClient:
                     raise
                 time.sleep(attempt + 1)
 
+    def get(self, resource, params=None):
+        return self._get_url(query_url(self.base, resource, params))
+
+    def _safe_next_link(self, current_url, link):
+        if not isinstance(link, str) or not link:
+            raise ValueError('1C OData returned invalid nextLink')
+        resolved = urljoin(current_url, link)
+        expected, actual = urlsplit(self.base), urlsplit(resolved)
+        prefix = expected.path.rstrip('/') + '/'
+        if (actual.scheme != 'https' or actual.netloc.lower() != expected.netloc.lower()
+                or actual.username or actual.password or actual.fragment
+                or not actual.path.startswith(prefix)):
+            raise ValueError('1C OData nextLink points outside the configured service')
+        return resolved
+
     def rows(self, resource, params=None):
-        result, skip = [], 0
+        result, skip, previous_page = [], 0, None
+        next_url, server_paging, seen_links = None, False, set()
+        max_rows = 200_000
         while True:
-            page = self.get(resource, {**(params or {}), '$top': 1000, '$skip': skip}).get('value', [])
+            current_url = next_url or query_url(self.base, resource,
+                           {**(params or {}), '$top': 1000, '$skip': skip})
+            response = self._get_url(current_url)
+            page = response.get('value')
+            if not isinstance(page, list) or any(not isinstance(row, dict) for row in page):
+                raise ValueError('1C OData returned malformed paginated rows')
+            if len(page) > 1000:
+                raise ValueError('1C OData ignored requested page size')
+            if len(page) == 1000 and page == previous_page:
+                raise ValueError('1C OData repeated a page; stop instead of looping')
+            if len(result) + len(page) > max_rows:
+                raise ValueError('1C OData pagination exceeded safe row limit')
             result.extend(page)
-            if len(page) < 1000:
+            link = response.get('@odata.nextLink') or response.get('odata.nextLink')
+            if link:
+                next_url = self._safe_next_link(current_url, link)
+                if next_url in seen_links:
+                    raise ValueError('1C OData nextLink pagination loop')
+                seen_links.add(next_url)
+                server_paging = True
+            elif server_paging or len(page) < 1000:
                 return result
-            skip += len(page)
+            else:
+                next_url = None
+                skip += len(page)
+            previous_page = page
 
     def write(self, resource, payload=None, *, method='POST'):
         if resource not in (PRICE_TYPES, PRICE_DOC) and not resource.startswith(PRICE_DOC + '('):
@@ -146,7 +184,12 @@ class OneCClient:
                 if row.get('Active') is False or any(row.get(k) not in (None, '', ZERO) for k in
                     ['Характеристика_Key', 'ХарактеристикаЦО_Key', 'СерияЦО_Key', 'УпаковкаЦО_Key', 'Упаковка_Key']):
                     continue
-                result[(row['Номенклатура_Key'], row['ВидЦены_Key'])] = row
+                key = row['Номенклатура_Key'], row['ВидЦены_Key']
+                old = result.get(key)
+                if old and (Decimal(str(old.get('Цена'))) != Decimal(str(row.get('Цена')))
+                            or old.get('Валюта_Key') != row.get('Валюта_Key')):
+                    raise ValueError('Регистры 1С дают неоднозначные цены для ' + key[0])
+                result[key] = row
         return result
 
 
@@ -184,18 +227,30 @@ def commerce_xml(snapshot, name_map):
     for b in snapshot['barcodes']:
         if all(b.get(k) in (None, '', ZERO) for k in ['Характеристика_Key', 'Серия_Key', 'Упаковка_Key']):
             barcodes[b['Номенклатура_Key']].add(b['Штрихкод'])
+    any_base_barcodes = any(barcodes.values())
     root = ET.Element('КоммерческаяИнформация')
     goods = ET.SubElement(ET.SubElement(root, 'Каталог'), 'Товары')
+    from pathlib import Path
+    display_file = Path('deploy/catalog_source_names.json')
+    display_names = json.loads(display_file.read_text(encoding='utf-8')) if display_file.is_file() else {}
     for row in snapshot['catalog']:
         key, name = row['Ref_Key'], row['Description']
+        original_name = name
+        approved = display_names.get(key, {})
+        if approved and original_name == approved['original']:
+            name = approved['display']
         codes = barcodes[key]
-        mapped = name_map.get(name.casefold())
+        mapped = name_map.get(original_name.casefold())
         barcode = mapped if mapped in codes else next(iter(codes)) if len(codes) == 1 else ''
         from app.config import settings
         sku = ((row.get('Артикул') or '').strip() or barcode or (row.get('Code') if settings.ONEC_SOURCE_ONLY else mapped) or key)
         item = ET.SubElement(goods, 'Товар', {'Статус': 'Удален'} if row.get('DeletionMark') else {})
-        for tag, value in [('Ид', key), ('Наименование', name), ('Артикул', sku), ('Штрихкод', barcode)]:
+        for tag, value in [('Ид', key), ('Наименование', name), ('Артикул', sku)]:
             ET.SubElement(item, tag).text = value
+        # A globally empty base-item register is not proof of mass removal.
+        if any_base_barcodes:
+            for value in sorted(codes) or ['']:
+                ET.SubElement(item, 'Штрихкод').text = value
     return ET.tostring(root, encoding='utf-8')
 
 
@@ -223,13 +278,17 @@ def changed_price_rows(items, type_ids, current, rub):
             if value is None:
                 continue
             number = Decimal(str(value))
-            if not number.is_finite() or number <= 0 or number != number.to_integral_value():
+            if tier == 'purchase':
+                valid = number.is_finite() and number > 0 and number == number.quantize(Decimal('.01'))
+            else:
+                valid = number.is_finite() and number > 0 and number == number.to_integral_value()
+            if not valid:
                 raise ValueError('Selling prices must be positive whole rubles')
             old = current.get((item['id'], type_id))
             if old and Decimal(str(old.get('Цена', 0))) == number and old.get('Валюта_Key') == rub:
                 continue
             result.append(dict(Номенклатура_Key=item['id'], ВидЦены_Key=type_id,
-                               Цена=int(number), Валюта_Key=rub,
+                               Цена=float(number) if tier == 'purchase' else int(number), Валюта_Key=rub,
                                Упаковка_Key=ZERO, ЦенаИзмененаВручную=True))
     return sorted(result, key=lambda r: (r['Номенклатура_Key'], r['ВидЦены_Key']))
 

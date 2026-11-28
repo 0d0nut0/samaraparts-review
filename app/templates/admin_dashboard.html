@@ -18,7 +18,8 @@
     <a href="/admin/wholesale" class="block">{{ m.stat("Заявки на опт", stock.pending_wholesale, "пользователей: " ~ stock.total_users) }}</a>
 </div>
 
-<h2 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-3">Продажи (без отменённых)</h2>
+<h2 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-3">Заказы (без отменённых)</h2>
+<p class="adm-muted text-sm mb-3">Включая новые и неоплаченные заказы. Это сумма заказов, а не подтверждённые поступления денег.</p>
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
     {% for key, title in [("today", "Сегодня"), ("week", "7 дней"), ("month", "30 дней"), ("all", "Всё время")] %}
     {% set p = kpi[key] %}
@@ -34,7 +35,7 @@
             <tbody>
             {% for c in top_clients %}
             <tr>
-                <td class="adm-td font-semibold">{{ c.User.username }}{% if c.User.is_wholesale %} <span class="adm-badge border-blue-500/30 text-blue-600">опт</span>{% endif %}</td>
+                <td class="adm-td font-semibold">{{ c.User.display_name }}{% if c.User.full_name %} <span class="adm-muted font-normal">{{ c.User.username }}</span>{% endif %}{% if c.User.is_wholesale %} <span class="adm-badge border-blue-500/30 text-blue-600">опт</span>{% endif %}</td>
                 <td class="adm-td font-mono">{{ c.orders_count }}</td>
                 <td class="adm-td font-mono">{{ m.money0(c.total_spent) }}</td>
                 <td class="adm-td adm-muted font-mono">{{ c.last_order.strftime('%d.%m.%Y') if c.last_order else '—' }}</td>
@@ -48,7 +49,7 @@
     <div class="adm-card overflow-x-auto">
         <h3 class="px-4 pt-4 pb-2 font-bold text-gray-900 dark:text-white">Топ товаров</h3>
         <table class="w-full">
-            <thead><tr><th class="adm-th">Товар</th><th class="adm-th">Продано</th><th class="adm-th">Выручка</th></tr></thead>
+            <thead><tr><th class="adm-th">Товар</th><th class="adm-th">Заказано</th><th class="adm-th">Сумма заказов</th></tr></thead>
             <tbody>
             {% for p, sold, revenue in top_products %}
             <tr>
@@ -57,7 +58,7 @@
                 <td class="adm-td font-mono">{{ m.money0(revenue) }}</td>
             </tr>
             {% else %}
-            <tr><td colspan="3" class="adm-td text-center adm-muted">Нет данных о продажах</td></tr>
+            <tr><td colspan="3" class="adm-td text-center adm-muted">Пока нет заказов</td></tr>
             {% endfor %}
             </tbody>
         </table>

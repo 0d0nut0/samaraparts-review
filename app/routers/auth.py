@@ -22,10 +22,10 @@ from sqlalchemy.orm import selectinload
 from app.database import get_db
 from app.config import settings
 from app.models import Order, OrderItem, Product, UserCart, WholesaleApplication
-from app.models.user import User
-from app.models.wholesale_application import ApplicationStatus
-from app.services import accounts, cart, telegram, email_verification
+from app.models.user import User, UserRole
+from app.services import accounts, cart, telegram, email_verification, wholesale
 from app.services.passwords import password_error
+from app.shop_info import SHOP
 from app.templating import templates, ROLE_LABELS
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -188,11 +188,16 @@ async def login(
     return RedirectResponse(url=_safe_next(next, "/catalog"), status_code=303)
 
 
+def _email_required() -> bool:
+    # Пока почта (SMTP) не настроена, регистрация идёт без e-mail, а не закрывается «временно»
+    return settings.REGISTRATION_EMAIL_ENABLED and email_verification.configured()
+
+
 @router.get("/register", response_class=HTMLResponse)
 def register_page(request: Request):
     """Форма регистрации."""
     return templates.TemplateResponse(request=request, name="register.html", context={
-        "next": request.query_params.get("next", ""), "email_required": settings.REGISTRATION_EMAIL_ENABLED})
+        "next": request.query_params.get("next", ""), "email_required": _email_required()})
 
 
 @router.post("/register")
@@ -209,7 +214,7 @@ async def register(
 ):
     """При включённой почте вход требует подтверждения адреса; иначе адрес не собирается."""
     username, phone = username.strip(), phone.strip()[:50]
-    email_required = settings.REGISTRATION_EMAIL_ENABLED
+    email_required = _email_required()
     normalized = email_verification.normalize_email(email) if email_required else None
     context = {"next": next, "username": username, "phone": phone, "email": email,
                "email_required": email_required}
@@ -244,6 +249,7 @@ async def register(
         return error("Имя пользователя или e-mail уже используются. Войдите или запросите письмо подтверждения повторно."
                      if email_required else "Это имя пользователя уже занято. Выберите другое или войдите.")
     user = User(username=username, password_hash=get_password_hash(password), phone=phone or None,
+                role=UserRole.WHOLESALE, price_type="wholesale",
                 email=normalized, email_verified=False)
     db.add(user)
     try:
@@ -317,7 +323,7 @@ async def resend_verification(request: Request, email: str = Form(""), next: str
         "pending": True, "sent": True, "email": email, "next": next, "generic": True})
 
 
-@router.get("/logout")
+@router.post("/logout")
 def logout(request: Request):
     """Выход: очищаем user_id из сессии, оставляем корзину нетронутой."""
     request.session.pop("user_id", None)
@@ -346,14 +352,13 @@ async def account_page(
             .limit(20)
         )
     ).scalars().all()
-    application = (
-        await db.execute(
-            select(WholesaleApplication)
-            .where(WholesaleApplication.user_id == user.id)
-            .order_by(WholesaleApplication.created_at.desc())
-            .limit(1)
-        )
-    ).scalar_one_or_none()
+    applications = (await db.execute(select(WholesaleApplication)
+        .where(WholesaleApplication.user_id == user.id)
+        .order_by(WholesaleApplication.id.desc()))).scalars()
+    latest = {}
+    for application in applications:
+        latest.setdefault(application.tariff, application)
+    token = request.session.setdefault('tariff_csrf', os.urandom(24).hex())
 
     return templates.TemplateResponse(
         request=request,
@@ -361,7 +366,9 @@ async def account_page(
         context={
             "user": user,
             "orders": orders,
-            "application": application,
+            "applications": latest,
+            "tariffs": wholesale.available_tariffs(user),
+            "tariff_csrf": token,
             "role_label": ROLE_LABELS.get(user.role.name, user.role.name),
             "has_password": accounts.has_password(user),
             "bot_enabled": telegram.enabled() and bool(telegram.bot_link()),
@@ -375,28 +382,26 @@ async def account_page(
 async def request_wholesale(
     request: Request,
     company_details: str = Form(...),
+    tariff: str = Form('wholesale'),
+    csrf: str = Form(''),
     db: AsyncSession = Depends(get_db),
 ):
-    """Заявка на оптовые цены из личного кабинета (модерируется в /admin/wholesale)."""
+    from urllib.parse import quote
+
     user = await get_current_user(request, db)
     if not user:
         return RedirectResponse(url="/auth/login", status_code=303)
-
-    pending = (
-        await db.execute(
-            select(WholesaleApplication.id).where(
-                WholesaleApplication.user_id == user.id,
-                WholesaleApplication.status == ApplicationStatus.PENDING,
-            )
-        )
-    ).first()
-    details = company_details.strip()
-    if not user.is_wholesale and not pending and len(details) >= 3:
-        application = WholesaleApplication(user_id=user.id, company_details=details[:2000])
-        db.add(application)
+    expected = request.session.get('tariff_csrf')
+    if not expected or not hmac.compare_digest(expected.encode(), csrf.encode()):
+        raise HTTPException(403, 'Обновите личный кабинет и повторите')
+    try:
+        application = await wholesale.submit(db, user.id, tariff, company_details)
         await db.commit()
-        telegram.fire(telegram.notify_wholesale(application.id))
-    return RedirectResponse(url="/auth/account", status_code=303)
+    except ValueError as exc:
+        await db.rollback()
+        return RedirectResponse('/auth/account?error=' + quote(str(exc)), status_code=303)
+    telegram.fire(telegram.notify_wholesale(application.id))
+    return RedirectResponse('/auth/account?msg=' + quote('Заявка отправлена'), status_code=303)
 
 
 @router.post("/orders/{order_id}/repeat")
@@ -428,6 +433,20 @@ def _account_back(msg: str | None = None, error: str | None = None) -> RedirectR
     return RedirectResponse(url="/auth/account" + q + "#security", status_code=303)
 
 
+@router.post("/profile")
+async def change_profile(request: Request, full_name: str = Form(""), db: AsyncSession = Depends(get_db)):
+    """Отображаемое имя: в шапке кабинета, в заказах и обращениях к менеджеру, в Telegram-боте."""
+    user = await get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/auth/login", status_code=303)
+    try:
+        user.full_name = accounts.display_name(full_name)
+    except accounts.AccountError as e:
+        return _account_back(error=str(e))
+    await db.commit()
+    return _account_back(msg="Имя сохранено" if user.full_name else "Имя сброшено — показываем логин")
+
+
 @router.post("/password")
 async def change_password(request: Request, old_password: str = Form(""), new_password: str = Form(...),
                           password_confirm: str = Form(""), db: AsyncSession = Depends(get_db)):
@@ -445,10 +464,13 @@ async def change_password(request: Request, old_password: str = Form(""), new_pa
     return _account_back(msg="Пароль сохранён. На других устройствах нужно войти заново.")
 
 
+def _forgot_context() -> dict:
+    return {"bot_enabled": telegram.enabled() and bool(telegram.bot_link()), "reset_link": telegram.bot_link("reset")}
+
+
 @router.get("/forgot", response_class=HTMLResponse)
 def forgot_page(request: Request):
-    return templates.TemplateResponse(request=request, name="forgot.html",
-                                      context={"bot_enabled": telegram.enabled() and bool(telegram.bot_link())})
+    return templates.TemplateResponse(request=request, name="forgot.html", context=_forgot_context())
 
 
 @router.post("/forgot", response_class=HTMLResponse)
@@ -468,7 +490,7 @@ async def forgot(request: Request, username: str = Form(...), db: AsyncSession =
         url = telegram.site(f"/auth/reset?token={token}")
         await telegram.send(
             user.telegram_id,
-            f"🔑 Восстановление пароля на Parts.Site для аккаунта <b>{html.escape(user.username)}</b>.\n"
+            f"🔑 Восстановление пароля на {SHOP['brand']} для аккаунта <b>{html.escape(user.username)}</b>.\n"
             "Ссылка действует 30 минут. Если это были не вы — просто проигнорируйте сообщение."
             # кнопка-ссылка возможна только на https; иначе (локальный запуск) — ссылкой в тексте
             + ("" if url.startswith("https://") else f"\n{url}"),
@@ -477,8 +499,7 @@ async def forgot(request: Request, username: str = Form(...), db: AsyncSession =
     else:
         await asyncio.sleep(0.5)
     return templates.TemplateResponse(request=request, name="forgot.html",
-                                      context={"sent": True, "username": username,
-                                               "bot_enabled": telegram.enabled() and bool(telegram.bot_link())})
+                                      context={**_forgot_context(), "sent": True, "username": username})
 
 
 @router.get("/reset", response_class=HTMLResponse)

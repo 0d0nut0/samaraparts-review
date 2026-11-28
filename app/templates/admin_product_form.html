@@ -4,6 +4,7 @@
 {% block admin_content %}
 <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
     <h1 class="adm-h1">{{ product.name if product else 'Новый товар' }}</h1>
+    {% if product %}<a href="/admin/products/{{ product.id }}/photos" class="adm-btn-ghost">Фотографии</a>{% endif %}
     <a href="/admin/products" class="adm-btn-ghost">← К товарам</a>
 </div>
 
@@ -47,15 +48,15 @@
             <input class="adm-input font-mono" name="price_base" readonly inputmode="decimal" value="{{ base if base is not none else '' }}">
         </div>
         <div>
-            <label class="adm-label">ОПТ / обычная цена Moba, ₽</label>
-            <input class="adm-input font-mono" name="price_opt" required inputmode="decimal" value="{{ opt if opt is not none else '' }}" placeholder="Цена Moba">
+            <label class="adm-label">ОПТ, ₽ (лояльная цена Moba или ручная)</label>
+            <input class="adm-input font-mono" name="price_opt" {% if product %}readonly{% else %}required{% endif %} inputmode="decimal" value="{{ opt if opt is not none else '' }}" placeholder="Цена Moba">
         </div>
         <div><label class="adm-label">СуперОПТ, ₽ (расчётная)</label>
             <input class="adm-input" readonly value="{{ mp.our_super_opt if mp and mp.our_super_opt is not none else 'Нужна закупочная цена' }}">
         </div>
         <div>
             <label class="adm-label">Себестоимость (закупка), ₽</label>
-            <input class="adm-input font-mono" name="purchase_price" inputmode="decimal" value="{{ product.purchase_price if product and product.purchase_price is not none else '' }}">
+            <input class="adm-input font-mono" name="purchase_price" {% if product %}readonly{% endif %} inputmode="decimal" value="{{ product.purchase_price if product and product.purchase_price is not none else '' }}">
         </div>
         <div>
             <label class="adm-label">Порог низкого остатка, шт.</label>
@@ -69,32 +70,47 @@
 
     {% if product %}
     <h3 class="font-bold text-gray-900 dark:text-white mt-6 mb-3">Остатки по складам</h3>
-    <p class="adm-muted mb-3">Ручная корректировка записывается в журнал движения. Для поступлений используйте «Приход товара».</p>
+    <p class="adm-muted mb-3">{% if source_only %}Остатки загружаются из 1С. Приход и списание оформляйте в 1С, затем выполните обмен.{% else %}Ручная корректировка записывается в журнал движения. Для поступлений используйте «Приход товара».{% endif %}</p>
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
         {% for c in cities %}
         <div>
             <label class="adm-label">{{ c.name }}</label>
-            <input class="adm-input font-mono" type="number" min="0" name="stock_{{ c.id }}" value="{{ stocks.get(c.id, 0) }}">
+            <input class="adm-input font-mono" type="number" min="0" {% if source_only %}readonly{% endif %} name="stock_{{ c.id }}" value="{{ stocks.get(c.id, 0) }}">
         </div>
         {% endfor %}
     </div>
     {% if base is not none and product.purchase_price %}
     <p class="adm-muted mt-4">Маржа: {{ "%.1f"|format((base - product.purchase_price) / base * 100) if base > 0 else 0 }}%</p>
     {% endif %}
-    <p class="adm-muted mt-2">Внимание: «Пересчитать цены» в настройках перезапишет розничную, оптовую и карточную цены по коэффициентам.</p>
+    <p class="adm-muted mt-2">Цены в этой форме не меняются. <a class="link" href="/admin/prices?q={{ product.sku|urlencode }}">Открыть ручные цены с предварительным просмотром</a>. Закупку можно изменить через массовый импорт цен.</p>
     {% endif %}
 
     <div class="mt-6 flex gap-3">
         <button class="adm-btn" type="submit">{{ 'Сохранить' if product else 'Создать товар' }}</button>
         {% if product %}
-        <a class="adm-btn-ghost" href="/admin/products/receive?article={{ product.sku|urlencode }}">Приход</a>
-        <a class="adm-btn-ghost" href="/admin/products/writeoff?article={{ product.sku|urlencode }}">Списание</a>
+        {% if not source_only %}<a class="adm-btn-ghost" href="/admin/products/receive?article={{ product.sku|urlencode }}">Приход</a>
+        <a class="adm-btn-ghost" href="/admin/products/writeoff?article={{ product.sku|urlencode }}">Списание</a>{% endif %}
+        {% if product.onec_id %}<a class="adm-btn-ghost" href="/admin/products/{{ product.id }}/onec">Карточка в 1С</a>{% endif %}
         <a class="adm-btn-ghost" href="/catalog/{{ product.sku|urlencode }}" target="_blank">На сайте ↗</a>
         {% endif %}
     </div>
 </form>
 
 {% if product %}
+<div class="adm-card p-4 mb-6 flex flex-wrap items-center gap-4">
+    <div class="flex-1">
+        <strong>Защита закупки и продажных цен</strong>
+        <p class="adm-muted text-sm">Закрытый замок защищает закупку, ОПТ, розницу и СуперОПТ от автоматического обмена и парсера, включая Breaking. Ручное изменение выполняется отдельно после предварительного просмотра. Остатки приходят из 1С.</p>
+    </div>
+    <form method="post" action="/admin/products/{{ product.id }}/prices-lock" data-price-lock>
+        <input type="hidden" name="csrf" value="{{ lock_csrf }}">
+        <input type="hidden" name="back_to" value="/admin/products/{{ product.id }}">
+        <button type="submit" data-price-lock-button class="adm-btn-ghost"
+                aria-label="{{ 'Разблокировать цены' if product.prices_locked else 'Защитить цены' }}">
+            {{ '🔒 Защищено' if product.prices_locked else '🔓 Автообновление' }}
+        </button>
+    </form>
+</div>
 <form method="post" action="/admin/products/{{ product.id }}/toggle" class="mb-6">
     {% if product.is_active %}
     <button class="adm-btn-danger" type="submit" onclick="return confirm('Скрыть товар из каталога?')">Скрыть из каталога</button>
@@ -114,7 +130,7 @@
             <td class="adm-td">{{ transaction_labels[t.type.name] }}</td>
             <td class="adm-td font-mono font-bold {% if t.quantity > 0 %}text-green-600{% else %}text-red-600{% endif %}">{% if t.quantity > 0 %}+{% endif %}{{ t.quantity }}</td>
             <td class="adm-td adm-muted">{{ t.notes or '' }}{% if t.supplier %} · {{ t.supplier.name }}{% endif %}{% if t.unit_cost %} · {{ m.money(t.unit_cost) }}/шт{% endif %}</td>
-            <td class="adm-td">{{ t.user.username if t.user else '—' }}</td>
+            <td class="adm-td">{{ t.user.display_name if t.user else '—' }}</td>
         </tr>
         {% else %}
         <tr><td colspan="5" class="adm-td text-center adm-muted">Движений нет</td></tr>

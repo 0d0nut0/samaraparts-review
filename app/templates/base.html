@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+    {% include "_google_tag.html" %}
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}ПАРТС{% endblock %}</title>
     <meta name="description" content="{% block description %}Запчасти и комплектующие для ремонта телефонов, планшетов, ноутбуков и консолей в {{ shop.cities_in }}: дисплеи, аккумуляторы, шлейфы, стёкла. Наличие на складе, розница и опт.{% endblock %}">
     <meta name="robots" content="{% block robots %}{{ seo.robots(request) }}{% endblock %}">
+    {% for name, token in seo.verification_tags().items() %}<meta name="{{ name }}" content="{{ token }}">{% endfor %}
     <link rel="canonical" href="{% block canonical %}{{ seo.canonical(request) }}{% endblock %}">
     <meta property="og:site_name" content="ПАРТС">
     <meta property="og:locale" content="ru_RU">
@@ -15,100 +17,35 @@
     <meta property="og:url" content="{{ self.canonical() }}">
     {% block og_image %}<meta property="og:image" content="{{ seo.absolute('/static/og.png') }}">{% endblock %}
     <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-    <meta name="theme-color" content="#173D30">
+    <meta name="theme-color" content="#FAFAF8">
     {% block head %}{% endblock %}
     <script>
         // Тема до отрисовки, чтобы не мигало: сохранённая или системная
         (function () {
             try {
                 const t = localStorage.getItem('theme');
-                if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+                if (t === 'dark') document.documentElement.classList.add('dark');
             } catch (e) {}
         })();
     </script>
     <link rel="stylesheet" href="/static/fonts/fonts.css">
+    {% if not css_build %}
+    {# Без собранного CSS (локальная разработка) — Tailwind в браузере по тем же настройкам и классам #}
     <script src="/static/vendor/tailwind.js"></script>
-    <script src="/static/vendor/htmx.min.js"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        // Палитра зелёного логотипа ПАРТС
-                        ink: '#173D30',
-                        paper: '#F3F7F3',
-                        line: '#DCE7DF',
-                        muted: '#65786D',
-                        signal: { DEFAULT: '#B9EF77', hover: '#A9DF66' },
-                        ok: '#0A7851',
-                        night: { DEFAULT: '#091C14', surface: '#11291E', line: '#264637', text: '#E8F4EB', muted: '#A0BAAB' },
-                        // Совместимость всех форм и административных страниц с палитрой бренда
-                        purple: {
-                            50: '#F0F9F2', 100: '#DCF0E1', 200: '#B9DFCA', 300: '#8CC9A9', 400: '#67BD92',
-                            500: '#24825B', 600: '#00613F', 700: '#005038', 800: '#06412F', 900: '#053422',
-                        },
-                    },
-                    fontFamily: {
-                        sans: ['Onest', 'system-ui', 'sans-serif'],
-                        mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
-                    },
-                },
-            },
-        }
-    </script>
+    <script>tailwind.config = {% include "_tailwind_config.json" %};</script>
     <style type="text/tailwindcss">
-        @layer base {
-            body { @apply bg-paper text-ink dark:bg-night dark:text-night-text font-sans antialiased; font-feature-settings: "tnum" 1; }
-            :focus-visible { @apply outline-none ring-2 ring-purple-500 ring-offset-2 ring-offset-paper dark:ring-offset-night; }
-            ::selection { @apply bg-signal text-ink; }
-        }
-        @layer components {
-            .card { @apply bg-white dark:bg-night-surface border border-line dark:border-night-line rounded-2xl; }
-            .field { @apply w-full bg-white dark:bg-night border border-line dark:border-night-line text-ink dark:text-night-text rounded-lg px-3.5 py-2.5 text-[15px] placeholder:text-muted/70 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition; }
-            .label { @apply block text-sm font-medium text-ink dark:text-night-text mb-1.5; }
-            .hint { @apply text-[13px] text-muted dark:text-night-muted; }
-            .btn { @apply inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl text-[15px] font-semibold transition select-none disabled:opacity-50 disabled:cursor-not-allowed; }
-            .btn-primary { @apply btn bg-purple-700 text-white hover:bg-purple-600 active:translate-y-px; }
-            .btn-secondary { @apply btn bg-white dark:bg-night-surface border border-line dark:border-night-line text-ink dark:text-night-text hover:border-ink dark:hover:border-night-muted; }
-            .btn-quiet { @apply btn h-9 px-3 text-sm text-muted dark:text-night-muted hover:text-ink dark:hover:text-night-text; }
-            .sku { @apply font-mono text-[12px] text-muted dark:text-night-muted; }
-            .price { @apply font-bold tabular-nums text-ink dark:text-night-text; }
-            .link { @apply text-purple-600 dark:text-purple-400 hover:underline underline-offset-2; }
-            .stock-ok { @apply text-ok dark:text-emerald-400; }
-            .stock-no { @apply text-muted dark:text-night-muted; }
-            .chip { @apply inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-sm border border-line dark:border-night-line bg-white dark:bg-night-surface text-ink dark:text-night-text hover:border-ink dark:hover:border-night-muted transition whitespace-nowrap; }
-            .chip-on { @apply chip bg-ink text-white border-ink dark:bg-night-text dark:text-night dark:border-night-text; }
-
-            /* Классы прежней темы — оставлены как алиасы, чтобы админка и формы приняли новый стиль */
-            .glass-card, .glass-panel { @apply card; }
-            .glass-sub { @apply bg-paper dark:bg-night border border-line dark:border-night-line; }
-            .glass-input { @apply field; }
-            .glass-header { @apply bg-white dark:bg-night-surface border-b border-line dark:border-night-line; }
-            .btn-glass { @apply bg-signal text-ink hover:bg-signal-hover font-semibold; }
-            .text-glow { @apply text-ink dark:text-night-text; }
-
-            /* Админ-панель */
-            .adm-h1 { @apply text-2xl sm:text-3xl font-bold text-ink dark:text-night-text tracking-tight; }
-            .adm-card { @apply card; }
-            .adm-th { @apply px-4 py-3 text-left text-[13px] font-semibold text-muted dark:text-night-muted border-b border-line dark:border-night-line whitespace-nowrap; }
-            .adm-td { @apply px-4 py-3 text-sm text-ink dark:text-night-text border-b border-line/60 dark:border-night-line/60 align-top; }
-            .adm-label { @apply label text-[13px]; }
-            .adm-input { @apply field py-2 text-sm; }
-            .adm-btn { @apply btn h-10 px-4 text-sm bg-ink text-white hover:bg-ink/90 dark:bg-night-text dark:text-night; }
-            .adm-btn-ghost { @apply btn h-10 px-4 text-sm bg-white dark:bg-night-surface border border-line dark:border-night-line text-ink dark:text-night-text hover:border-ink; }
-            .adm-btn-danger { @apply btn h-10 px-4 text-sm border border-red-500/50 text-red-600 dark:text-red-400 hover:bg-red-500/10; }
-            .adm-stat { @apply text-lg xl:text-xl font-bold tabular-nums text-ink dark:text-night-text whitespace-nowrap; }
-            .adm-muted { @apply text-xs text-muted dark:text-night-muted; }
-            .adm-badge { @apply inline-block px-2 py-0.5 text-[12px] rounded-md font-medium border whitespace-nowrap; }
-        }
-        .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-        .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+{% include "_tailwind.css" %}
     </style>
-    <link rel="stylesheet" href="/static/brand.css">
+    {% endif %}
+    <script src="/static/vendor/htmx.min.js"></script>
+    {# После brand.css — как Tailwind в браузере, который добавляет свои стили в конец <head> #}
+    <link rel="stylesheet" href="/static/brand.css?v=20261114b">
+    {% if css_build %}<link rel="stylesheet" href="/static/build/app.css?v={{ css_build }}">{% endif %}
+    <link rel="stylesheet" href="/static/storefront.css?v=20261116photos2">
+    <script src="/static/storefront.js?v=20261116final1" defer></script>
+    {% if request.url.path.startswith('/admin') %}<link rel="stylesheet" href="/static/admin_refinements.css?v=20261108a">{% endif %}
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col {{ 'staff-view' if request.url.path.startswith('/admin') else 'shop-view' }}">
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:px-4 focus:py-2 focus:bg-signal focus:text-ink focus:rounded-lg">К содержимому</a>
 
 <div class="brand-topbar">
@@ -124,6 +61,21 @@
             <span class="brand-caption">ЗАПЧАСТИ И АКСЕССУАРЫ</span>
         </a>
 
+        {% if not request.url.path.startswith('/admin') %}
+        <details class="catalog-menu" data-catalog-menu>
+            <summary aria-label="Каталог товаров"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Каталог</span></summary>
+            <nav aria-label="Быстрый переход по каталогу">
+                <a href="/catalog?cat=service-original"><strong>Оригинальные сервисные запчасти (SP)</strong><span>Детали с маркировкой Service Pack</span></a>
+                <a href="/catalog?cat=razdel-zapchasti-telefony">Для телефонов и планшетов</a>
+                <a href="/catalog?group=accessories">Аксессуары</a>
+                <a href="/catalog?group=protection">Броня / стёкла</a>
+                <a href="/catalog?cat=razdel-pk-noutbuki-tv-konsoli">Для ПК, ноутбуков и консолей</a>
+                <a href="/catalog?cat=razdel-oborudovanie-instrumenty">Оборудование и инструменты</a>
+                <a href="/catalog">Весь каталог</a>
+            </nav>
+        </details>
+        {% endif %}
+
         {% block header_search %}
         <form action="/catalog" method="get" role="search" class="flex-1 max-w-2xl hidden md:block">
             <label class="relative block">
@@ -133,6 +85,7 @@
                        placeholder="Модель и деталь, например «iPhone 11 дисплей»"
                        class="field pl-10 bg-paper dark:bg-night border-transparent dark:border-night-line focus:bg-white dark:focus:bg-night">
             </label>
+            {% if in_stock %}<input type="hidden" name="in_stock" value="1">{% endif %}
         </form>
         {% endblock %}
 
@@ -161,8 +114,8 @@
                 <a href="/admin/dashboard" class="hidden sm:inline-flex btn-quiet">Админка</a>
                 {% endif %}
                 <a href="/auth/account" class="h-10 flex items-center gap-2 px-2 rounded-lg hover:bg-paper dark:hover:bg-night" title="Личный кабинет">
-                    <span class="w-8 h-8 rounded-full bg-ink text-white dark:bg-night-text dark:text-night grid place-items-center text-sm font-bold">{{ request.state.user.username[0] | upper }}</span>
-                    <span class="hidden lg:block text-sm font-medium max-w-[9rem] truncate">{{ request.state.user.username }}</span>
+                    <span class="w-8 h-8 rounded-full bg-ink text-white dark:bg-night-text dark:text-night grid place-items-center text-sm font-bold">{{ request.state.user.display_name[0] | upper }}</span>
+                    <span class="hidden lg:block text-sm font-medium max-w-[9rem] truncate">{{ request.state.user.display_name }}</span>
                 </a>
             {% else %}
                 <a href="/auth/login" class="btn-quiet font-semibold text-ink dark:text-night-text">Войти</a>
@@ -187,6 +140,7 @@
                 <input type="search" name="q" data-suggest="/catalog/suggest" autocomplete="off" value="{{ q or '' }}"
                        placeholder="Модель и деталь или артикул" class="field bg-paper dark:bg-night border-transparent">
             </label>
+            {% if in_stock %}<input type="hidden" name="in_stock" value="1">{% endif %}
         </form>
         {% endblock %}
         {% if request.state.cities %}
@@ -203,6 +157,19 @@
     {% endblock %}
 </header>
 
+{% if not request.url.path.startswith('/admin') %}
+<nav class="store-navigation" aria-label="Магазин">
+    <div class="max-w-7xl mx-auto px-4">
+        <a href="/catalog" {% if request.url.path == '/catalog' and not request.query_params.get('cat') %}aria-current="page"{% endif %}>Каталог</a>
+        <a class="original-nav" href="/catalog?cat=service-original" {% if (request.query_params.get('cat') or request.query_params.get('group') or '').startswith('service-original') %}aria-current="page"{% endif %}><span aria-hidden="true">✓</span> Оригинальные сервисные запчасти (SP)</a>
+        <a href="/catalog?group=protection">Броня / стёкла</a>
+        <a href="/catalog?group=accessories">Аксессуары</a>
+        <a href="/delivery">Получение заказа</a>
+        <a href="/contacts">Контакты</a>
+    </div>
+</nav>
+{% endif %}
+
 <main id="main" class="max-w-7xl mx-auto px-4 py-6 sm:py-8 w-full flex-1">
     {% block content %}{% endblock %}
 </main>
@@ -211,7 +178,7 @@
     <div class="max-w-7xl mx-auto px-4 py-10 grid grid-cols-2 md:grid-cols-4 gap-8 text-sm">
         <div class="col-span-2 md:col-span-1">
             <div class="brand-wordmark text-2xl mb-2">ПАРТС<span class="brand-dot">.</span></div>
-            <p class="text-muted dark:text-night-muted leading-relaxed max-w-xs">Запчасти и комплектующие для ремонта телефонов, ноутбуков и консолей. {{ shop.cities|join(" и ") }}.</p>
+            <p class="text-muted dark:text-night-muted leading-relaxed max-w-xs">Запчасти и комплектующие для ремонта телефонов, ноутбуков и консолей. Работаем в {{ shop.cities_in }}.</p>
             <div class="mt-4 grid gap-2">
                 {% for branch in shop.branches %}
                 <div><span class="hint">{{ branch.name }}</span>{% if branch.phone %} <a href="{{ branch.phone_href }}" class="font-bold tabular-nums hover:underline">{{ branch.phone }}</a>{% elif branch.coming_soon %} <span class="hint">· скоро открытие</span>{% endif %}</div>
@@ -310,24 +277,42 @@
         if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
         const box = document.createElement('div');
         box.setAttribute('role', 'listbox');
-        box.className = 'hidden absolute left-0 right-0 top-full mt-1.5 z-50 bg-white dark:bg-night-surface border border-line dark:border-night-line rounded-xl overflow-hidden shadow-xl text-left max-h-[26rem] overflow-y-auto';
+        box.className = 'search-suggestions hidden';
+        box.id = 'suggest-' + Math.random().toString(36).slice(2);
+        input.setAttribute('role', 'combobox');
+        input.setAttribute('aria-autocomplete', 'list');
+        input.setAttribute('aria-controls', box.id);
+        input.setAttribute('aria-expanded', 'false');
         host.appendChild(box);
-        let items = [], active = -1, timer = null, seq = 0, lastQ = '';
+        let items = [], active = -1, timer = null, seq = 0, lastQ = '', pending;
+        const stockFilter = input.form?.elements.namedItem('in_stock');
+        function queryString(q) {
+            const params = new URLSearchParams({q});
+            if (stockFilter && (stockFilter.checked || stockFilter.type === 'hidden')) params.set('in_stock', '1');
+            return params.toString();
+        }
+        stockFilter?.addEventListener('change', () => input.dispatchEvent(new Event('input')));
 
-        function close() { box.classList.add('hidden'); active = -1; }
+        function close() { box.classList.add('hidden'); active = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
         function render() {
+            input.setAttribute('aria-expanded', 'true');
             if (!items.length) {
                 box.innerHTML = '<div class="px-4 py-3 text-sm text-muted">Ничего не нашлось. Попробуйте модель и тип детали: «A51 дисплей».</div>';
                 box.classList.remove('hidden'); return;
             }
             box.innerHTML = items.map((it, i) => `
-                <a href="${esc(it.url || '#')}" data-i="${i}" role="option" class="flex items-center justify-between gap-3 px-4 py-2.5 text-sm border-b border-line/60 dark:border-night-line/60 last:border-0 ${i === active ? 'bg-paper dark:bg-night' : 'hover:bg-paper dark:hover:bg-night'}">
-                    <span class="min-w-0"><span class="block line-clamp-2">${esc(it.name)}</span>
-                    <span class="block sku mt-0.5">${esc(it.sku)}${it.stock !== undefined ? ' · остаток ' + esc(it.stock) : ''}</span></span>
+                <a href="${esc(it.url || '#')}" data-i="${i}" id="${box.id}-${i}" role="option" aria-selected="${i === active}" class="flex items-center justify-between gap-3 px-4 py-2.5 text-sm border-b border-line/60 dark:border-night-line/60 last:border-0 ${i === active ? 'bg-paper dark:bg-night' : 'hover:bg-paper dark:hover:bg-night'}">
+                    ${it.image ? `<img src="${esc(it.image)}" alt="" loading="lazy" width="38" height="38" class="object-contain shrink-0 rounded">` : ''}
+                    <span class="min-w-0 flex-1"><span class="block break-words">${esc(it.name)}</span>
+                    <span class="block sku mt-0.5">${esc(it.sku)}${it.stock !== undefined ? ' · остаток ' + esc(it.stock) : it.available === undefined ? '' : it.available ? ' · в наличии' : it.delivery ? ' · под заказ · ' + esc(it.delivery) : ' · нет в наличии'}</span></span>
                     ${it.price === undefined ? '' : it.price === null ? '<span class="shrink-0 text-xs text-muted">Цена по запросу</span>' : `<span class="shrink-0 price text-sm">${money(it.price)}</span>`}
                 </a>`).join('') + (pickSku ? '' : `
-                <a href="/catalog?q=${encodeURIComponent(lastQ)}" class="block px-4 py-2.5 text-sm font-semibold link">Все результаты по запросу «${esc(lastQ)}»</a>`);
+                <a href="/catalog?${esc(queryString(lastQ))}" class="block px-4 py-2.5 text-sm font-semibold link">Все результаты по запросу «${esc(lastQ)}»</a>`);
             box.classList.remove('hidden');
+            if (active >= 0) {
+                input.setAttribute('aria-activedescendant', box.id + '-' + active);
+                box.querySelector('[data-i="' + active + '"]').scrollIntoView({block: 'nearest'});
+            }
         }
         function pick(i) {
             const it = items[i];
@@ -340,16 +325,20 @@
         }
         input.addEventListener('input', () => {
             clearTimeout(timer);
+            pending?.abort();
+            close();
+            const my = ++seq; // invalidate a pending response immediately, including when cleared
             const q = input.value.trim();
             if (q.length < 2) { items = []; close(); return; }
             timer = setTimeout(async () => {
-                const my = ++seq;
                 try {
-                    const r = await fetch(url + '?q=' + encodeURIComponent(q));
+                    pending = new AbortController();
+                    const r = await fetch(url + '?' + queryString(q), {signal: pending.signal});
+                    if (!r.ok) throw new Error('Search unavailable');
                     const data = await r.json();
                     if (my !== seq) return;  // пришёл ответ на устаревший запрос
                     lastQ = q; items = data.items || []; active = -1; render();
-                } catch (e) { close(); }
+                } catch (e) { if (my === seq) close(); }
             }, 180);
         });
         input.addEventListener('keydown', e => {

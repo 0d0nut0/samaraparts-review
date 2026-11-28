@@ -25,7 +25,9 @@ async def mini_app_auth(request: Request, db: AsyncSession = Depends(get_db)):
     try:
         data = await request.json()
     except ValueError:
-        data = {}
+        return JSONResponse({"ok": False, "error": "Некорректный запрос"}, status_code=400)
+    if not isinstance(data, dict) or not isinstance(data.get("init_data"), str):
+        return JSONResponse({"ok": False, "error": "Некорректный запрос"}, status_code=400)
     tg = accounts.check_webapp_init_data(str(data.get("init_data") or ""))
     if not tg:
         return JSONResponse({"ok": False, "error": "Откройте магазин из Telegram-бота"}, status_code=403)

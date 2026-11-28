@@ -21,7 +21,7 @@ pyee==13.0.1
 python-dotenv==1.2.3
 python-multipart==0.0.32
 redis==8.1.0
-soupsieve==2.9.2
+soupsieve==4.1
 SQLAlchemy[asyncio]==2.0.54
 starlette==1.6.0
 typing-inspection==0.4.4
@@ -30,5 +30,6 @@ uvicorn==0.53.0
 pydantic-settings==2.15.0
 defusedxml==0.7.1
 openpyxl==3.1.5
-pillow==11.3.0
+pillow==13.0.0
 aiogram==3.31.0
+httpx==0.28.1

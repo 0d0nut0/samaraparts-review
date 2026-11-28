@@ -1,0 +1,48 @@
+/* Свои классы поверх Tailwind. Источник и для сборки CSS (Dockerfile), и для режима разработки без сборки (base.html). */
+@layer base {
+    body { @apply bg-paper text-ink dark:bg-night dark:text-night-text font-sans antialiased; font-feature-settings: "tnum" 1; }
+    :focus-visible { @apply outline-none ring-2 ring-purple-500 ring-offset-2 ring-offset-paper dark:ring-offset-night; }
+    ::selection { @apply bg-signal text-ink; }
+}
+@layer components {
+    .card { @apply bg-white dark:bg-night-surface border border-line dark:border-night-line rounded-2xl; }
+    .field { @apply w-full bg-white dark:bg-night border border-line dark:border-night-line text-ink dark:text-night-text rounded-lg px-3.5 py-2.5 text-[15px] placeholder:text-muted/70 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition; }
+    .label { @apply block text-sm font-medium text-ink dark:text-night-text mb-1.5; }
+    .hint { @apply text-[13px] text-muted dark:text-night-muted; }
+    .btn { @apply inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl text-[15px] font-semibold transition select-none disabled:opacity-50 disabled:cursor-not-allowed; }
+    .btn-primary { @apply btn bg-purple-700 text-white hover:bg-purple-600 active:translate-y-px; }
+    .btn-secondary { @apply btn bg-white dark:bg-night-surface border border-line dark:border-night-line text-ink dark:text-night-text hover:border-ink dark:hover:border-night-muted; }
+    .btn-quiet { @apply btn h-9 px-3 text-sm text-muted dark:text-night-muted hover:text-ink dark:hover:text-night-text; }
+    .sku { @apply font-mono text-[12px] text-muted dark:text-night-muted; }
+    .price { @apply font-bold tabular-nums text-ink dark:text-night-text; }
+    .link { @apply text-purple-600 dark:text-purple-400 hover:underline underline-offset-2; }
+    .stock-ok { @apply text-ok dark:text-emerald-400; }
+    .stock-no { @apply text-muted dark:text-night-muted; }
+    .chip { @apply inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-sm border border-line dark:border-night-line bg-white dark:bg-night-surface text-ink dark:text-night-text hover:border-ink dark:hover:border-night-muted transition whitespace-nowrap; }
+    .chip-on { @apply chip bg-ink text-white border-ink dark:bg-night-text dark:text-night dark:border-night-text; }
+
+    /* Классы прежней темы — оставлены как алиасы, чтобы админка и формы приняли новый стиль */
+    .glass-card, .glass-panel { @apply card; }
+    .glass-sub { @apply bg-paper dark:bg-night border border-line dark:border-night-line; }
+    .glass-input { @apply field; }
+    .glass-header { @apply bg-white dark:bg-night-surface border-b border-line dark:border-night-line; }
+    .btn-glass { @apply bg-signal text-ink hover:bg-signal-hover font-semibold; }
+    .text-glow { @apply text-ink dark:text-night-text; }
+
+    /* Админ-панель */
+    .adm-h1 { @apply text-2xl sm:text-3xl font-bold text-ink dark:text-night-text tracking-tight; }
+    .adm-card { @apply card; }
+    .adm-th { @apply px-4 py-3 text-left text-[13px] font-semibold text-muted dark:text-night-muted border-b border-line dark:border-night-line whitespace-nowrap; }
+    .adm-td { @apply px-4 py-3 text-sm text-ink dark:text-night-text border-b border-line/60 dark:border-night-line/60 align-top; }
+    .adm-label { @apply label text-[13px]; }
+    .adm-input { @apply field py-2 text-sm; }
+    .adm-btn { @apply btn h-10 px-4 text-sm bg-ink text-white hover:bg-ink/90 dark:bg-night-text dark:text-night; }
+    .adm-btn-ghost { @apply btn h-10 px-4 text-sm bg-white dark:bg-night-surface border border-line dark:border-night-line text-ink dark:text-night-text hover:border-ink; }
+    .adm-btn-danger { @apply btn h-10 px-4 text-sm border border-red-500/50 text-red-600 dark:text-red-400 hover:bg-red-500/10; }
+    .adm-stat { @apply text-lg xl:text-xl font-bold tabular-nums text-ink dark:text-night-text whitespace-nowrap; }
+    .adm-muted { @apply text-xs text-muted dark:text-night-muted; }
+    .adm-badge { @apply inline-block px-2 py-0.5 text-[12px] rounded-md font-medium border whitespace-nowrap; }
+}
+.line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

@@ -446,23 +446,23 @@ async def export_analytics_csv(db: AsyncSession) -> str:
     buf = StringIO()
     w = csv.writer(buf, delimiter=";")
     w.writerow(["=== KPI ПРОДАЖ ==="])
-    w.writerow(["Период", "Заказов", "Выручка", "Средний чек"])
+    w.writerow(["Период", "Заказов", "Сумма заказов", "Средний чек"])
     for key, label in (("today", "Сегодня"), ("week", "7 дней"), ("month", "30 дней"), ("all", "Всё время")):
         p = kpi[key]
         w.writerow([label, p["count"], p["revenue"], round(p["avg_check"], 2)])
     w.writerow([])
     w.writerow(["=== ТОП КЛИЕНТОВ ==="])
-    w.writerow(["Пользователь", "Роль", "Заказов", "Выручка", "Средний чек", "Последний заказ"])
+    w.writerow(["Пользователь", "Роль", "Заказов", "Сумма заказов", "Средний чек", "Последний заказ"])
     for c in clients:
         w.writerow([c.User.username, c.User.role.name, c.orders_count, c.total_spent, round(c.avg_check, 2), c.last_order])
     w.writerow([])
     w.writerow(["=== ABC-АНАЛИЗ ==="])
-    w.writerow(["Артикул", "Товар", "Группа", "Остаток", "Продано", "Выручка", "Доля %", "Накопленная %"])
+    w.writerow(["Артикул", "Товар", "Группа", "Остаток", "Заказано", "Сумма заказов", "Доля %", "Накопленная %"])
     for g in ("A", "B", "C"):
         for i in abc["groups"][g]:
             w.writerow([i["sku"], i["name"], g, i["stock_qty"], i["sold_qty"], i["revenue"],
                         round(i["share"], 2), round(i["cumulative"], 2)])
-    w.writerow([f"Без продаж (группа C): {abc['unsold']} поз."])
+    w.writerow([f"Без заказов (группа C): {abc['unsold']} поз."])
     w.writerow([])
     w.writerow(["=== ПРОГНОЗ ЗАКУПОК ==="])
     w.writerow(["Артикул", "Товар", "Срочность", "Остаток", "Расход/день", "Хватит на (дней)", "Дозаказать", "Поставщик"])

@@ -1,0 +1,31 @@
+{% extends 'admin_base.html' %}
+{% block title %}Настроить цену — ПАРТС{% endblock %}
+{% block admin_content %}
+<a href="/admin/excel-prices">Центр управления ценами</a>
+<h1 class="text-2xl font-bold my-4">{{ product.name }}</h1>
+<p>SKU: {{ product.sku }}. GUID 1С: {{ product.onec_id or 'Не указан' }}.</p>
+<p>Текущий ОПТ: {{ product.price_opt if product.price_opt is not none else '—' }} ₽. Закупка: {{ cost_view if cost_view is not none else 'неизвестна' }}.</p>
+<p class="my-3"><a class="btn-quiet" href="?read_onec=true">Прочитать закупку и штрихкоды из 1С</a> <a href="/admin/products/{{ product.id }}">Карточка и название товара</a></p>
+<form action="/admin/excel-prices/product/{{ product.id }}/preview" method="post" class="adm-card p-4 space-y-4" id="price-source-form">
+ <input type="hidden" name="csrf" value="{{ csrf }}">
+ {% if live_source %}<input type="hidden" name="read_onec" value="ДА"><p>Закупка прочитана из 1С. Перед предпросмотром источник будет прочитан повторно.</p>{% endif %}
+ <label class="block">Режим цены <select name="mode" id="price-source-mode" required><option value="">Выберите режим</option>{% for key,label in mode_labels.items() %}<option value="{{ label }}" {% if policy and policy.pricing_mode == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+ <fieldset data-price-source="Ручная"><legend class="font-bold">Ручной ОПТ</legend><p>Используется как запасная цена при отсутствии подтверждённого зелёного ОПТ Moba. Конфликт маржи отображается перед публикацией.</p><label>ОПТ, ₽ <input type="number" name="manual_opt" min="1" step="1" value="{{ row.manual_opt if row.manual_opt is defined and row.manual_opt is not none else '' }}"></label></fieldset>
+ <fieldset data-price-source="По закупке"><legend class="font-bold">Цена по закупке</legend><p>Закупка +22%, с округлением вверх до 10 ₽. Нужна подтверждённая закупка.</p></fieldset>
+ <fieldset data-price-source="Moba" class="space-y-3"><legend class="font-bold">Точное соответствие Moba</legend><p>Сверьте модель, качество, цвет и комплектность. Похожее название не считается подтверждением.</p>
+ {% for name,label in [('moba_name','Название Moba'),('moba_sku','Артикул Moba'),('moba_url','HTTPS-ссылка карточки')] %}<label class="block">{{ label }} <input name="{{ name }}" value="{{ row.get(name) or '' }}" class="w-full"></label>{% endfor %}
+ <p>Зелёный ОПТ и карточку сайт сверит со свежим снимком Moba.</p>
+ <label class="block">Зелёный ОПТ Moba, ₽ <input name="moba_opt" type="number" min="0.01" step="0.01" value="{{ row.moba_opt if row.moba_opt is defined and row.moba_opt is not none else '' }}"></label>
+ <label class="block"><input name="moba_confirmed" type="checkbox" value="ДА"> Проверил точное соответствие и зелёную ОПТ цену.</label>
+ </fieldset>
+ <label class="block">Свой штрихкод <input name="barcode" value="{{ row.barcode or (policy.barcode if policy else '') }}" inputmode="numeric"></label>
+ <label class="block">Документ / источник закупки <input name="cost_source" value="{{ row.cost_source or '' }}" class="w-full"></label>
+ <label class="block"><input name="cost_confirmed" type="checkbox" value="ДА" required> Проверил закупку за базовую единицу в рублях.</label>
+ <p>Розница: ОПТ × 1,20. СУПЕРОПТ: максимум из ОПТ × 0,90 и закупки × 1,15. Оба тарифа округляются вверх до 10 ₽.</p>
+ <p>СУПЕРОПТ — максимум из ОПТ × 0,90 и закупки × 1,15 с округлением вверх до 10 ₽. Для неизвестной закупки требуется подтверждённый источник.</p>
+ <label class="block">Проверил <input name="reviewer" value="{{ user.display_name }}" required></label>
+ <label class="block">Комментарий <input name="note" value="{{ row.note or '' }}" class="w-full"></label>
+ <button class="btn-quiet" type="submit">Показать изменения</button>
+</form>
+<script defer src="/static/admin_price_source.js"></script>
+{% endblock %}

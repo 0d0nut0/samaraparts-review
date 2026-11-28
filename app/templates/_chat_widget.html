@@ -5,7 +5,7 @@
             <span class="w-9 h-9 rounded-full bg-signal text-ink grid place-items-center font-bold" aria-hidden="true">М</span>
             <div class="flex-1 min-w-0">
                 <h2 id="chat-title" class="font-semibold leading-tight">Менеджер ПАРТС</h2>
-                <p class="text-xs opacity-75">Поможем подобрать деталь и оформить заказ</p>
+                <p id="chat-subtitle" class="text-xs opacity-75">Поможем подобрать деталь и оформить заказ</p>
             </div>
             <button type="button" id="chat-close" class="w-9 h-9 grid place-items-center rounded-lg hover:bg-white/10" aria-label="Свернуть чат">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -19,13 +19,19 @@
             </div>
         </div>
 
-        <form id="chat-form" class="border-t border-line dark:border-night-line p-3 grid gap-2 bg-white dark:bg-night-surface">
-            <div id="chat-contact" class="hidden grid grid-cols-2 gap-2">
-                <label class="sr-only" for="chat-name">Имя</label>
-                <input id="chat-name" class="field py-2 text-sm" placeholder="Имя" autocomplete="name" maxlength="120">
-                <label class="sr-only" for="chat-phone">Телефон</label>
-                <input id="chat-phone" class="field py-2 text-sm" placeholder="Телефон (по желанию)" type="tel" autocomplete="tel" maxlength="50">
+        <form id="chat-contact" class="hidden border-t border-line dark:border-night-line p-4 bg-white dark:bg-night-surface" aria-label="Контакты для обращения">
+            <h3 class="font-semibold">Давайте познакомимся</h3>
+            <p class="text-sm text-muted dark:text-night-muted mt-1 mb-3">Менеджер сможет связаться с вами по вашему вопросу.</p>
+            <div class="grid gap-2">
+                <label class="text-sm" for="chat-name">Как к вам обращаться?</label>
+                <input id="chat-name" class="field py-2 text-sm" placeholder="Ваше имя" autocomplete="name" minlength="2" maxlength="120" required>
+                <label class="text-sm" for="chat-phone">Номер телефона</label>
+                <input id="chat-phone" class="field py-2 text-sm" placeholder="+7 (999) 123-45-67" type="tel" autocomplete="tel" maxlength="50" required>
+                <p id="chat-contact-error" class="hidden text-xs text-red-600" role="alert"></p>
+                <button type="submit" class="btn-primary mt-1">Продолжить</button>
             </div>
+        </form>
+        <form id="chat-form" class="border-t border-line dark:border-night-line p-3 grid gap-2 bg-white dark:bg-night-surface">
             <div class="flex items-end gap-2">
                 <label class="sr-only" for="chat-text">Сообщение</label>
                 <textarea id="chat-text" rows="1" maxlength="2000" class="field py-2.5 resize-none max-h-32" placeholder="Сообщение…"></textarea>
@@ -45,11 +51,20 @@
     </button>
 </div>
 
+<script src="/static/chat_timeline.js?v=1"></script>
 <script>
 (function () {
     const $ = id => document.getElementById(id);
     const root = $('chat'), panel = $('chat-panel'), log = $('chat-log'), form = $('chat-form'), text = $('chat-text');
-    let lastId = 0, open = false, timer = null, hasContact = root.dataset.guest === '0';
+    const guest = root.dataset.guest === '1';
+    let open = false, timer = null, hasContact = !guest, pendingContact = false, polling = false, sending = false;
+    const timeline = new PartsChatTimeline(log, bubble);
+
+    function showStep() {
+        const needsContact = !hasContact && !pendingContact;
+        $('chat-contact').classList.toggle('hidden', !needsContact);
+        form.classList.toggle('hidden', needsContact);
+    }
 
     // Не перекрываем закреплённую панель покупки на странице товара (телефон)
     const bar = document.querySelector('[data-bottom-bar]');
@@ -71,24 +86,38 @@
         meta.textContent = (m.author ? m.author + ', ' : '') + m.time;
         if (m.sender !== 'system') b.appendChild(meta);
         row.appendChild(b);
-        log.appendChild(row);
+        return row;
     }
 
     async function poll() {
+        if (polling) return;
+        polling = true;
         try {
-            const r = await fetch(`/chat/state?after=${lastId}&read=${open ? 1 : 0}`);
+            // Drain long histories without waiting three seconds per page.
+            // Bound each poll so an active conversation cannot monopolize it.
+            for (let page = 0; page < 5; page++) {
+            const r = await fetch(`/chat/state?after=${timeline.cursor}&read=${open ? 1 : 0}`);
+            if (!r.ok) throw new Error('Не удалось получить сообщения');
             const d = await r.json();
-            if (d.thread) hasContact = hasContact || d.thread.has_contact;
+            if (d.thread) {
+                hasContact = hasContact || d.thread.has_contact;
+                $('chat-subtitle').textContent = 'Обращение № ' + d.thread.id;
+                showStep();
+            }
             if (d.messages.length) {
                 const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
-                d.messages.forEach(m => { if (m.id > lastId) { bubble(m); lastId = m.id; } });
+                timeline.receive(d.messages);
                 if (open && atBottom) log.scrollTop = log.scrollHeight;
             }
             const badge = $('chat-badge');
             badge.textContent = d.unread;
             badge.classList.toggle('hidden', !(d.unread > 0) || open);
-        } catch (e) {}
-        schedule();
+            if (!d.has_more || !d.messages.length || document.hidden) break;
+            }
+        } catch (e) {} finally {
+            polling = false;
+            schedule();
+        }
     }
     function schedule() {
         clearTimeout(timer);
@@ -101,9 +130,9 @@
         panel.classList.remove('hidden'); panel.classList.add('flex');
         $('chat-open').classList.add('hidden');
         $('chat-open').setAttribute('aria-expanded', 'true');
-        $('chat-contact').classList.toggle('hidden', hasContact);
+        showStep();
         if (prefill && !text.value) text.value = prefill;
-        text.focus();
+        (hasContact || pendingContact ? text : $('chat-name')).focus();
         log.scrollTop = log.scrollHeight;
         try { sessionStorage.setItem('chat-open', '1'); } catch (e) {}
         poll();
@@ -121,27 +150,59 @@
     $('chat-close').addEventListener('click', closeChat);
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) closeChat(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+    $('chat-contact').addEventListener('submit', e => {
+        e.preventDefault();
+        const phone = $('chat-phone').value.trim();
+        const err = $('chat-contact-error');
+        if ($('chat-name').value.trim().length < 2) {
+            err.textContent = 'Укажите, как к вам обращаться'; err.classList.remove('hidden'); return;
+        }
+        if (!/^\+?[0-9 ()\-.]+$/.test(phone) || (phone.replace(/\D/g, '').length < 10) || (phone.replace(/\D/g, '').length > 15)) {
+            err.textContent = 'Укажите номер телефона: от 10 до 15 цифр'; err.classList.remove('hidden'); return;
+        }
+        err.classList.add('hidden'); pendingContact = true; showStep(); text.focus();
+    });
     text.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
     text.addEventListener('input', () => { text.style.height = 'auto'; text.style.height = Math.min(text.scrollHeight, 128) + 'px'; });
 
     form.addEventListener('submit', async e => {
         e.preventDefault();
         const value = text.value.trim();
-        if (!value) return;
+        if (!value || sending) return;
+        const draft = text.value;
+        const button = form.querySelector('button[type="submit"]');
+        sending = true;
+        button.disabled = true;
         const err = $('chat-error');
         err.classList.add('hidden');
         const body = {text: value, page: location.pathname + location.search};
-        if (!hasContact) { body.name = $('chat-name').value; body.phone = $('chat-phone').value; }
+        if (guest && !hasContact) { body.name = $('chat-name').value; body.phone = $('chat-phone').value; }
+        let rejected = false;
         try {
             const r = await fetch('/chat/send', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
             const d = await r.json();
-            if (!d.ok) throw new Error(d.error || 'Не удалось отправить');
-            text.value = ''; text.style.height = 'auto';
-            if (body.phone) { hasContact = true; $('chat-contact').classList.add('hidden'); }
-            if (d.message.id > lastId) { bubble(d.message); lastId = d.message.id; }
+            if (d?.ok === false && r.status < 500) { rejected = true; throw new Error(d.error || 'Не удалось отправить'); }
+            if (!r.ok || d?.ok !== true || !Number.isSafeInteger(d.message?.id) || d.message.id <= 0) throw new Error('Неподтверждённая отправка');
+            if (text.value === draft) { text.value = ''; text.style.height = 'auto'; }
+            if (body.phone) { hasContact = true; pendingContact = false; showStep(); }
+            if (d.thread_id) $('chat-subtitle').textContent = 'Обращение № ' + d.thread_id;
+            timeline.show(d.message);
+            poll();
             log.scrollTop = log.scrollHeight;
         } catch (ex) {
-            err.textContent = ex.message; err.classList.remove('hidden');
+            if (guest && !hasContact && ex.message.includes('Укажите')) {
+                pendingContact = false; showStep();
+                $('chat-contact-error').textContent = ex.message;
+                $('chat-contact-error').classList.remove('hidden');
+                return;
+            }
+            err.textContent = rejected ? 'Сообщение не отправлено. ' + ex.message
+                : 'Не удалось подтвердить отправку. Текст сохранён. Проверьте переписку перед повторной отправкой: сообщение могло уже дойти.';
+            err.classList.remove('hidden');
+            poll();
+        } finally {
+            sending = false;
+            button.disabled = false;
         }
     });
 

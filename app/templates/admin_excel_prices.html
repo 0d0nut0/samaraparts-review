@@ -1,0 +1,72 @@
+{% extends 'admin_base.html' %}
+{% block title %}Центр управления ценами — ПАРТС{% endblock %}
+{% block admin_content %}
+<h1 class="text-2xl font-bold mb-4">Центр управления ценами</h1>
+<p class="mb-4">Подтверждённый зелёный ОПТ Moba имеет приоритет. Ручной ОПТ служит запасной ценой. Конфликт с закупкой отображается в предпросмотре. СУПЕРОПТ рассчитывается по проверенной закупке.</p>
+{% if not batch %}
+<form action="/admin/excel-prices/refresh-preview" method="post" class="adm-card p-4 mb-4">
+ <input type="hidden" name="csrf" value="{{ csrf }}">
+ <p>Прочитать актуальную закупку 1С и подготовить цены для подтверждённых режимов Moba и «По закупке». Ручные товары будут пропущены. Запись начнётся только после отдельного подтверждения.</p>
+ <button class="btn-quiet mt-3" type="submit">Подготовить обновление расчётных цен</button>
+</form>
+<form method="get" class="flex gap-3 flex-wrap mb-3">
+ <label>Товар, SKU или штрихкод <input name="q" value="{{ q }}"></label>
+ <label>Режим <select name="mode"><option value="">Все режимы</option>{% for key,label in mode_labels.items() %}<option value="{{ key }}" {% if mode_filter == key %}selected{% endif %}>{{ label }}</option>{% endfor %}<option value="review" {% if mode_filter == 'review' %}selected{% endif %}>Не настроено</option></select></label>
+ <button class="btn-quiet" type="submit">Найти</button>
+</form>
+<p>Товаров: {{ catalog_total }}. Ненастроенные позиции автоматически не пересчитываются.</p>
+<div class="overflow-x-auto mb-4"><table class="w-full text-sm"><thead><tr>{% for label in ['SKU / товар','Режим','Закупка, ₽','ОПТ, ₽','СУПЕРОПТ, ₽','Розница, ₽','Настройка'] %}<th class="p-2 text-left">{{ label }}</th>{% endfor %}</tr></thead><tbody>
+{% for p,policy in catalogue %}<tr class="border-b"><td class="p-2">{{ p.sku }}<br>{{ p.name }}{% if not p.is_active %}<br>Неактивен{% endif %}</td><td class="p-2">{{ mode_labels[policy.pricing_mode] if policy else 'Не настроено' }}{% if policy and policy.pricing_mode == 'manual' %}<br>Защищена{% endif %}</td><td class="p-2">{{ p.purchase_price if p.purchase_price is not none else 'Нужна проверка' }}</td><td class="p-2">{{ p.price_opt if p.price_opt is not none else '—' }}</td><td class="p-2">{{ p.price_super_opt if p.price_super_opt is not none else '—' }}</td><td class="p-2">{{ p.price_base if p.price_base is not none else '—' }}</td><td class="p-2"><a href="/admin/excel-prices/product/{{ p.id }}">Настроить цену</a></td></tr>{% endfor %}
+</tbody></table></div>
+<p class="mb-4">Страница {{ catalog_page }} из {{ catalog_pages }}. {% if catalog_page > 1 %}<a href="?q={{ q|urlencode }}&amp;mode={{ mode_filter|urlencode }}&amp;page={{ catalog_page-1 }}">Назад</a>{% endif %} {% if catalog_page < catalog_pages %}<a href="?q={{ q|urlencode }}&amp;mode={{ mode_filter|urlencode }}&amp;page={{ catalog_page+1 }}">Далее</a>{% endif %}</p>
+{% endif %}
+<div class="adm-card p-4 mb-4">
+  <p class="mb-3">Скачайте весь каталог, внесите правки в Excel и загрузите его для проверки. Повторная загрузка создаёт новый пакет.</p>
+  <a class="btn-quiet" href="/admin/excel-prices/catalog.xlsx">Скачать весь каталог XLSX</a>
+  <a class="btn-quiet" href="/admin/excel-prices/catalog.csv">Скачать CSV</a>
+  {% if not batch %}<span>Защищено товаров: {{ protected_count }}</span>{% endif %}
+  <a class="btn-quiet" href="/admin/excel-prices/catalog.xlsx?read_onec=true">Каталог с чтением закупок и штрихкодов 1С</a>
+  <form action="/admin/excel-prices/preview" method="post" enctype="multipart/form-data" class="mt-4">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>XLSX или CSV для предпросмотра <input name="file" type="file" accept=".xlsx,.csv" required></label>
+    <button class="btn-quiet" type="submit">Проверить файл</button>
+  </form>
+</div>
+{% if not write_enabled %}<p class="mb-4">Запись цен в 1С выключена. Предпросмотр и подтверждение доступны для проверки проекта.</p>{% endif %}
+{% if batch %}
+<h2 class="font-bold">Пакет {{ batch.id }}</h2>
+<p>Состояние: {{ {'preview':'Предпросмотр','confirmed':'Подтверждён','applying':'Отправка начата; при зависании нужна сверка','verified':'1С проверена, сайт обновлён','review_required':'Нужна сверка 1С'}[batch.state] }}.</p>
+<p>Всего строк: {{ total }}. Выбрано: {{ selected }}. Строк с ошибками: {{ errors }}.</p>
+<p>Закупка в 1С не изменяется. При чтении свежего источника её проверенное значение будет отражено на сайте после успешной записи продажных цен.</p>
+{% if batch.payload.summary %}<p>Предложено: {{ batch.payload.summary.proposed }}. Защищённых ручных товаров пропущено: {{ batch.payload.summary.manual_skipped }}.</p>{% endif %}
+{% if batch.error %}<p role="alert">{{ batch.error }}</p>{% endif %}
+{% if batch.report %}<p>Проверено товаров: {{ batch.report.products }}. Документов 1С: {{ batch.report.documents|length }}. Время UTC: {{ batch.report.verified_at }}.</p>{% endif %}
+<div class="overflow-x-auto my-4">
+<table class="w-full text-sm">
+ <thead><tr>{% for heading in ['Строка / SKU','Номенклатура','Режим / источник','Закупка: было / станет','Было ОПТ','Минимум','ОПТ','СУПЕРОПТ','Розница','К публикации / ошибки'] %}<th class="p-2 text-left">{{ heading }}</th>{% endfor %}</tr></thead>
+ <tbody>{% for row in rows %}<tr class="border-b">
+  <td class="p-2">{{ row.line }} / {{ row.sku }}</td><td class="p-2">{{ row.name }}</td>
+  <td class="p-2">{{ row.mode or 'Moba' }}<br>{% if row.mode == 'Ручная' %}Ручной ОПТ {{ row.manual_opt }}{% elif row.mode == 'По закупке' %}Наценка {{ (row.cost_markup * 100)|round(2) if row.cost_markup is number else 'не задана' }}%{% else %}{{ row.moba_sku or '—' }} / {{ row.moba_name or '—' }} / {{ row.moba_opt or '—' }}{% endif %}{% if row.policy_params %}<br>СУПЕРОПТ × {{ row.policy_params.super_factor }}, розница × {{ row.policy_params.retail_factor }}{% endif %}</td>
+  <td class="p-2">{{ row.old_cost if row.old_cost is not none else '—' }} / {{ row.cost if row.cost is not none else '—' }}</td><td class="p-2">{{ row.old_opt or '—' }}</td>
+  {% for key in ['floor','opt','super_opt','retail'] %}<td class="p-2">{{ row.prices[key] if row.prices and row.prices[key] is not none else '—' }}</td>{% endfor %}
+  <td class="p-2">{{ row.selected or 'НЕТ' }}{% for error in row.errors %}<p class="text-red-700">{{ error }}</p>{% endfor %}{% for warning in row.warnings or [] %}<p class="text-amber-800">{{ warning }}</p>{% endfor %}</td>
+ </tr>{% endfor %}</tbody>
+</table></div>
+<p>Страница {{ page }} из {{ pages }}. {% if page > 1 %}<a href="?page={{ page-1 }}">Назад</a>{% endif %} {% if page < pages %}<a href="?page={{ page+1 }}">Далее</a>{% endif %}</p>
+{% if batch.state == 'preview' and not errors and selected %}
+<form action="/admin/excel-prices/{{ batch.id }}/confirm" method="post" class="adm-card p-4 mt-4">
+ <input type="hidden" name="csrf" value="{{ csrf }}">
+ <label class="block"><input type="checkbox" name="approve" value="ДА" required> Проверил закупки, штрихкоды, режим и расчёт каждой выбранной строки. Для режима Moba проверил точное соответствие.</label>
+ <label class="block"><input type="checkbox" name="allow_locked" value="ДА"> Разрешаю обновить защищённые ручные цены из этого пакета.</label>
+ <button class="btn-quiet mt-3" type="submit">Подтвердить пакет</button>
+</form>
+{% elif batch.state == 'confirmed' and write_enabled %}
+<form action="/admin/excel-prices/{{ batch.id }}/publish" method="post" class="adm-card p-4 mt-4">
+ <input type="hidden" name="csrf" value="{{ csrf }}">
+ <label><input type="checkbox" name="publish" value="ДА" required> Отправить выбранные продажные цены в 1С. После обратной проверки опубликовать их на сайте.</label>
+ <button class="btn-quiet mt-3" type="submit">Записать подтверждённые цены</button>
+</form>
+{% endif %}
+{% endif %}
+{% if batches %}<h2 class="font-bold my-4">Последние пакеты</h2><ul>{% for b in batches %}<li><a href="/admin/excel-prices/{{ b.id }}">{{ b.created_at }} — {{ b.id }} — {{ b.state }}</a></li>{% endfor %}</ul>{% endif %}
+{% endblock %}

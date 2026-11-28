@@ -1,23 +1,28 @@
 import json
+from collections import Counter, defaultdict
+from decimal import Decimal
+from typing import Annotated
+from pydantic import BeforeValidator
+from fastapi import Query
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from types import SimpleNamespace
 
-from sqlalchemy import select, func, exists, case
+from sqlalchemy import select, func, exists, case, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.templating import templates
 from app.models import MobaPrice, Product, Stock, City
-from app.services import catalog_tree, search
+from app.services import catalog_tree, catalog_variants, search
 from app.services.pricing import buyer_prices
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
 
 
 PAGE_SIZE = 24
-SUGGEST_LIMIT = 8
+SUGGEST_LIMIT = 12
 
 
 def _visible_filter():
@@ -26,8 +31,61 @@ def _visible_filter():
     return [~hidden]
 
 
+OptionalPrice = Annotated[Decimal | None, Query(ge=0, le=99999999), BeforeValidator(lambda value: None if isinstance(value, str) and not value.strip() else value)]
+GROUPS = {'protection': ('razdel-zashchita-i-pamyat', 'Броня / стёкла'),
+          'accessories': ('razdel-aksessuary', 'Аксессуары')}
+
+BRANDS = ("Apple", "Samsung", "Xiaomi", "Huawei", "Honor", "Realme", "Infinix", "Tecno", "Alcatel", "Asus", "Remax", "Breaking")
+SORTS = {"relevance": "По соответствию", "newest": "Сначала новые", "price_asc": "Сначала дешевле", "price_desc": "Сначала дороже", "name": "По названию"}
+
+
+def _catalog_price(user):
+    """Use the buyer tariff and the same final ten-ruble step as buyer_prices."""
+    base = case((MobaPrice.our_base > 0, MobaPrice.our_base), else_=None)
+    opt = case((MobaPrice.our_opt > 0, MobaPrice.our_opt), else_=base)
+    if user and user.is_wholesale:
+        if user.effective_price_type == 'super_wholesale':
+            price = case((MobaPrice.our_super_opt > 0, MobaPrice.our_super_opt), else_=opt)
+        else:
+            price = opt
+    else:
+        price = base
+    return case((MobaPrice.sp_retail.isnot(None), MobaPrice.sp_wholesale if user else MobaPrice.sp_retail),
+                else_=func.ceil(price / 10) * 10)
+
+
+def _catalog_filters(price, *, min_price=None, max_price=None, brand='', with_photo=False):
+    filters = []
+    if min_price is not None:
+        filters.append(or_(price.is_(None), price >= min_price))
+    if max_price is not None:
+        filters.append(or_(price.is_(None), price <= max_price))
+    if brand in BRANDS:
+        filters.append(MobaPrice.name.ilike('%' + brand + '%'))
+    if with_photo:
+        from app.services.product_photos import BREAKING_PHOTOS, reviewed_photos
+        bundled = [p.stem for p in BREAKING_PHOTOS.glob('*.jpg') if p.stem.isascii() and p.stem.isdigit()] + list(reviewed_photos())
+        filters.append(or_(func.length(func.trim(func.coalesce(MobaPrice.image, ''))) > 0,
+                           MobaPrice.sp_image.isnot(None), MobaPrice.sku.in_(bundled)))
+    return filters
+
+
 def _category_filter(category_ids: list[int]):
     return exists().where(Product.sku == MobaPrice.sku, Product.category_id.in_(category_ids))
+
+
+def _node_filter(tree, node):
+    if node.sku_members is not None:
+        return MobaPrice.sku.in_(node.sku_members)
+    return _category_filter(tree.descendant_ids(node))
+
+
+def _in_stock_filter():
+    """Use the same active Samara warehouse as the product cards."""
+    return exists(select(Stock.id).join(Product, Product.id == Stock.product_id)
+                  .join(City, City.id == Stock.city_id)
+                  .where(Product.sku == MobaPrice.sku, Stock.quantity > 0,
+                         City.is_active.is_(True), City.name == "Самара"))
 
 
 # Примеры запросов под строкой поиска — показывают, что можно искать моделью и деталью
@@ -43,7 +101,8 @@ async def _stock_map(db: AsyncSession, skus: list[str], city_id: int | None) -> 
         await db.execute(
             select(Product.sku, in_city, func.sum(Stock.quantity))
             .join(Stock, Stock.product_id == Product.id)
-            .where(Product.sku.in_(skus))
+            .join(City, City.id == Stock.city_id)
+            .where(Product.sku.in_(skus), City.is_active.is_(True), City.name == "Самара")
             .group_by(Product.sku)
         )
     ).all()
@@ -85,46 +144,145 @@ async def catalog_list(
     q: str | None = None,
     cat: str | None = None,
     page: int = 1,
+    in_stock: bool = False,
+    min_price: OptionalPrice = None,
+    max_price: OptionalPrice = None,
+    brand: str = "",
+    group: str = "",
+    price_state: str = "all",
+    with_photo: bool = False,
+    sort: str = "relevance",
+    model: str = "",
+    availability: str = "",
     db: AsyncSession = Depends(get_db),
 ):
     """
     Каталог: разделы, фильтр по категории (?cat=slug, включая подкатегории), поиск (?q=) и пагинация.
     """
     page = max(page, 1)
+    brand = brand if brand in BRANDS else ''
+    sort = sort if sort in SORTS else 'relevance'
+    # Availability of a published price never hides products from search.
+    price_state = 'all'
+    # Treat accidentally reversed bounds as the intended range.
+    if min_price is not None and max_price is not None and min_price > max_price:
+        min_price, max_price = max_price, min_price
+    price = _catalog_price(getattr(request.state, 'user', None))
     tree = await catalog_tree.get_tree(db)
+    choices = {}
+    def add_groups(nodes, depth=0):
+        for item in nodes:
+            if item.count or item.sku_members is not None:
+                label = 'Броня / стёкла' if item.slug == GROUPS['protection'][0] else item.name
+                choices[item.slug] = ('— ' * depth) + label + f' ({item.count})'
+                add_groups(item.children, depth + 1)
+    add_groups(tree.sections)
+    group = GROUPS[group][0] if group in GROUPS else group
+    group = group if group in choices else ''
     node = tree.by_slug.get(cat) if cat else None
+    if cat and not node:
+        raise HTTPException(status_code=404)  # несуществующий раздел — не дубль всего каталога для поисковиков
 
-    conditions = _visible_filter()
+    if group:
+        group_node = tree.by_slug.get(group)
+        if group_node:
+            ids = tree.descendant_ids(group_node)
+            if node is None or node.id not in ids:
+                node = None
+        else:
+            ids = []
+    conditions = _visible_filter() + _catalog_filters(price, min_price=min_price, max_price=max_price, brand=brand, with_photo=with_photo)
+    if group:
+        conditions.append(_node_filter(tree, group_node))
+    if in_stock:
+        conditions.append(_in_stock_filter())
+    availability = availability if availability in ('preorder', 'unavailable') else ''
+    model = model.strip()[:100]
+    if model:
+        conditions.extend(search.conditions(model))
+    if availability:
+        conditions.extend([~_in_stock_filter(), MobaPrice.sp_delivery.isnot(None) if availability == 'preorder' else MobaPrice.sp_delivery.is_(None)])
     if node:
-        conditions.append(_category_filter(tree.descendant_ids(node)))
+        conditions.append(_node_filter(tree, node))
     if q and q.strip():
         conditions.extend(search.conditions(q))
 
-    total = (await db.execute(select(func.count()).select_from(MobaPrice).where(*conditions))).scalar_one()
-    total_pages = max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE)
-    page = min(page, total_pages)
-
     # Без поиска — сначала новые поступления
     order = search.order_by(q) if q and q.strip() else [search.availability().desc(), MobaPrice.id.desc()]
-    query = (
-        select(MobaPrice)
-        .where(*conditions)
-        .order_by(*order)
-        .offset((page - 1) * PAGE_SIZE)
-        .limit(PAGE_SIZE)
-    )
-    products = (await db.execute(query)).scalars().all()
+    if sort == 'price_asc':
+        order = [price.asc().nulls_last(), MobaPrice.id]
+    elif sort == 'price_desc':
+        order = [price.desc().nulls_last(), MobaPrice.id]
+    elif sort == 'name':
+        order = [MobaPrice.name.asc(), MobaPrice.id]
+    elif sort == 'newest':
+        order = [MobaPrice.id.desc()]
+    matches = (await db.execute(
+        select(MobaPrice.id, MobaPrice.sku, MobaPrice.name).where(*conditions).order_by(*order)
+    )).all()
+    # Per-supplier SKU offers have their own fulfillment and customer prices.
+    sp_skus = set((await db.execute(select(MobaPrice.sku).where(MobaPrice.sp_source.isnot(None)))).scalars())
+    families = defaultdict(list)
+    for product_id, sku, name in matches:
+        families[sku if sku in sp_skus else catalog_variants.family_key(sku, name)].append(product_id)
+    total = len(families)
+    total_pages = max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE)
+    if page > total_pages:
+        raise HTTPException(status_code=404)
+    page_groups = list(families.values())[(page - 1) * PAGE_SIZE:page * PAGE_SIZE]
+
+    result_groups = []
+    if q and total and not node and not group:
+        matching = select(MobaPrice.sku).where(*conditions).subquery()
+        counts = (await db.execute(
+            select(Product.category_id, func.count(Product.id))
+            .join(matching, matching.c.sku == Product.sku).group_by(Product.category_id)
+        )).all()
+        grouped = Counter()
+        for category_id, count in counts:
+            if match := tree.by_id.get(category_id):
+                path = tree.path(match)
+                grouped[path[min(1, len(path) - 1)].slug] += count
+        result_groups = [(tree.by_slug[slug], count) for slug, count in grouped.most_common(10)]
+    ids = [product_id for group_ids in page_groups for product_id in group_ids]
+    rows = (await db.execute(select(MobaPrice).where(MobaPrice.id.in_(ids)))).scalars().all() if ids else []
+    by_id = {product.id: product for product in rows}
     ctx = _card_context(request)
-    stocks = await _stock_map(db, [p.sku for p in products], ctx["city"].id if ctx["city"] else None)
+    stocks = await _stock_map(db, [p.sku for p in rows],
+                              ctx["city"].id if ctx["city"] else None)
+    user = getattr(request.state, "user", None)
+    cards = []
+    for group_ids in page_groups:
+        members = [by_id[product_id] for product_id in group_ids if product_id in by_id]
+        if not members:
+            continue
+        saleable = [p for p in members if
+                    stocks.get(p.sku) and stocks[p.sku].total > 0
+                    and buyer_prices(p, ctx["wholesale"],
+                                     authenticated=user is not None,
+                                     price_type=user.effective_price_type if user else None)["price"] is not None]
+        # The catalog card also must not offer ghost variants. Prefer a real
+        # in-stock representative; if none exist retain the searchable family
+        # as unavailable rather than silently deleting the catalog item.
+        representative = saleable[0] if saleable else members[0]
+        cards.append((representative, [] if representative.sku in sp_skus else catalog_variants.variants(saleable)))
 
     return templates.TemplateResponse(
         request=request,
         name="catalog.html",
         context={
-            "products": products,
+            "cards": cards,
+            "products": [product for product, _ in cards],
             "total": total,
             "total_pages": total_pages,
             "page": page,
+            "in_stock": in_stock,
+            "result_groups": result_groups,
+            "group": group, "groups": choices, "group_label": choices.get(group, ""), "price_state": price_state,
+            "min_price": min_price, "max_price": max_price, "brand": brand,
+            "with_photo": with_photo, "sort": sort, "sorts": SORTS, "brands": BRANDS,
+            "model": model, "availability": availability,
+            "filtered": bool(model or availability or group or in_stock or min_price is not None or max_price is not None or brand or with_photo or sort != 'relevance'),
             "q": q,
             "cat": node.slug if node else None,
             "node": node,
@@ -138,18 +296,23 @@ async def catalog_list(
 
 
 @router.get("/suggest")
-async def catalog_suggest(request: Request, q: str = "", db: AsyncSession = Depends(get_db)):
-    """Подсказки для строки поиска: до 8 товаров с ценой текущего пользователя."""
+async def catalog_suggest(request: Request, q: str = "", in_stock: bool = False, db: AsyncSession = Depends(get_db)):
+    """Подсказки с ценой текущего тарифа и наличием на складе витрины."""
     if len(q.strip()) < 2:
         return JSONResponse({"items": []})
+    from app.services.product_photos import product_photo
+    available = _in_stock_filter()
+    conditions = [*_visible_filter(), *search.conditions(q)]
+    if in_stock:
+        conditions.append(available)
     rows = (
         await db.execute(
-            select(MobaPrice)
-            .where(*_visible_filter(), *search.conditions(q))
+            select(MobaPrice, available.label('available'))
+            .where(*conditions)
             .order_by(*search.order_by(q))
             .limit(SUGGEST_LIMIT)
         )
-    ).scalars().all()
+    ).all()
     user = getattr(request.state, "user", None)
     wholesale = bool(user and user.is_wholesale)
     return JSONResponse({"items": [
@@ -158,8 +321,11 @@ async def catalog_suggest(request: Request, q: str = "", db: AsyncSession = Depe
             "name": p.name,
             "price": float(price) if (price := buyer_prices(p, wholesale, authenticated=bool(user), price_type=user.effective_price_type if user else None)["price"]) is not None else None,
             "url": f"/catalog/{p.sku}",
+            "available": in_samara,
+            "delivery": p.sp_delivery,
+            "image": product_photo(p),
         }
-        for p in rows
+        for p, in_samara in rows
     ]})
 
 
@@ -172,6 +338,8 @@ async def product_detail(
     """
     Страница отдельного товара.
     """
+    from app.services.photo_import import gallery_urls
+    from app.services.product_photos import quality_photo_url
     moba_price = (await db.execute(select(MobaPrice).where(MobaPrice.sku == sku))).scalars().first()
     product = (await db.execute(select(Product).where(Product.sku == sku))).scalar_one_or_none()
 
@@ -190,7 +358,7 @@ async def product_detail(
         stock_stmt = (
             select(Stock, City)
             .join(City, City.id == Stock.city_id)
-            .where(Stock.product_id == product.id)
+            .where(Stock.product_id == product.id, City.is_active.is_(True), City.name == "Самара")
             .order_by(City.id)
         )
         stocks = (await db.execute(stock_stmt)).all()
@@ -198,32 +366,77 @@ async def product_detail(
         node = tree.by_id.get(product.category_id)
         path = tree.path(node) if node else []
 
+    # Candidate family membership comes from actual catalogue SKUs, never a
+    # generated list of theoretical OLED/InCell qualities. A product with no
+    # Samara stock or no published price is NOT an offer in the picker.
+    candidate_options = []
+    title = catalog_variants.display_title(sku, moba_price.name)
+    if title:
+        siblings = (await db.execute(
+            select(MobaPrice).where(*_visible_filter(),
+                                    MobaPrice.name.istartswith(title[0], autoescape=True))
+            .order_by(search.availability().desc(), MobaPrice.id)
+        )).scalars().all()
+        key = catalog_variants.family_key(sku, moba_price.name)
+        candidate_options = catalog_variants.variants(
+            [p for p in siblings if catalog_variants.family_key(p.sku, p.name) == key])
+
     # Похожие товары: та же категория, сначала с той же моделью в названии
     related = []
     if product:
         related = (
             await db.execute(
                 select(MobaPrice)
-                .where(*_visible_filter(), MobaPrice.sku != sku,
+                .where(*_visible_filter(), MobaPrice.sku != sku, MobaPrice.sku.not_in([o["product"].sku for o in candidate_options]),
                        exists().where(Product.sku == MobaPrice.sku, Product.category_id == product.category_id))
                 .order_by(*_related_order(moba_price.name))
                 .limit(8)
             )
         ).scalars().all()
     ctx = _card_context(request)
-    related_stocks = await _stock_map(db, [r.sku for r in related], ctx["city"].id if ctx["city"] else None)
+    related_stocks = await _stock_map(
+        db, [r.sku for r in related] + [o["product"].sku for o in candidate_options],
+        ctx["city"].id if ctx["city"] else None,
+    )
+    user = getattr(request.state, "user", None)
+    saleable_options = [
+        option for option in candidate_options
+        if related_stocks.get(option["product"].sku)
+        and related_stocks[option["product"].sku].total > 0
+        and buyer_prices(option["product"], ctx["wholesale"],
+                         authenticated=user is not None,
+                         price_type=user.effective_price_type if user else None)["price"] is not None
+    ]
+    # No switcher for a single real purchasable quality. A direct visit to
+    # an unavailable SKU may still link to the one available alternative.
+    options = saleable_options if len(saleable_options) > 1 and not moba_price.sp_source else []
+    single_alternative = (
+        saleable_options[0] if len(saleable_options) == 1 and not moba_price.sp_source
+        and saleable_options[0]["product"].sku != sku else None
+    )
 
+    from app.models.product import ProductBarcode
+    barcodes = set((await db.execute(select(ProductBarcode.value).where(ProductBarcode.product_id == product.id))).scalars()) if product else set()
+    if product and product.barcode:
+        barcodes.add(product.barcode)
     return templates.TemplateResponse(
         request=request,
         name="product.html",
         context={
             "product": product,
+            "gallery": list(dict.fromkeys(quality_photo_url(image) for image in gallery_urls(product))),
             "moba_price": moba_price,
             "specs": _parse_specs(moba_price.specifications),
             "stocks": stocks,
             "sku": sku,
             "path": path,
             "related": related,
+            "options": options,
+            "single_alternative": single_alternative,
+            "display_title": title[0] if (options or
+                any(o["product"].sku == sku for o in saleable_options)) else moba_price.name,
+            "barcodes": sorted(barcodes),
+            "selected_option": next((o for o in saleable_options if o["product"].sku == sku), None),
             "related_stocks": related_stocks,
             **ctx,
         },

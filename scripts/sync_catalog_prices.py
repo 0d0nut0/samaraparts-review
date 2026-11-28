@@ -126,7 +126,9 @@ def read_costs(path: Path):
     return values
 
 
-def build_plan(source, snapshot, stocks, costs, database_costs=None, reference='regular'):
+def build_plan(source, snapshot, stocks, costs, database_costs=None, reference='discount'):
+    if reference != 'discount':
+        raise ValueError('Для ОПТ используется только зелёный discountPrice Moba')
     matcher = PriceMatcher(snapshot['products'])
     result, peers, short_names = [], [], set()
     for item in source:
@@ -136,8 +138,7 @@ def build_plan(source, snapshot, stocks, costs, database_costs=None, reference='
         if cost is None:
             cost = (database_costs or {}).get(item['sku'])
         cost = Decimal(str(cost)) if cost is not None else None
-        raw = (mp.get('discountPrice') or mp.get('price')) if mp and reference == 'discount' else (
-            mp.get('price') if mp else None)
+        raw = mp.get('discountPrice') if mp else None
         prices = reference_prices(raw, purchase_price=cost)
         name_1c = item['name'][:100]
         if name_1c.casefold() in short_names:
@@ -145,10 +146,10 @@ def build_plan(source, snapshot, stocks, costs, database_costs=None, reference='
         short_names.add(name_1c.casefold())
         row = {**item, 'name_1c': name_1c, 'quantity': stocks.get(item['barcode'], 0),
                'cost': cost, 'group': product_group(item['name']), 'reference': reference,
-               'status': 'moba' if prices['base'] else hit.reason,
+               'status': ('moba' if raw else 'cost_plus_22') if prices['base'] else hit.reason,
                'match_reason': hit.reason, 'candidates': hit.candidates,
                'moba': mp, 'reference_price': raw, 'retail': prices['base'], 'opt': prices['opt'], 'super_opt': prices['super_opt'], 'pickup': None}
-        if row['retail'] and cost is not None:
+        if raw and row['retail'] and cost is not None:
             peers.append(PricingPeer(cost, Decimal(str(raw)), row['group'], item['quality']))
         result.append(row)
     for row in result:
@@ -255,7 +256,7 @@ def apply_plan(db, plan, backup_path: Path, stock_city: str | None = None,
             product.price_base, product.price_card, product.price_opt = prices['base'], prices['card'], prices['opt']
             mp.our_super_opt = product.price_super_opt = prices['super_opt']
             source = row['moba'] if row['status'] == 'moba' else None
-            mp.price = Decimal(str(source.get('price') or 0)) if source else row.get('reference_price')
+            mp.price = Decimal(str(source['discountPrice'])) if source else row.get('reference_price')
             mp.discount_price = Decimal(str(source['discountPrice'])) if source and source.get('discountPrice') else None
             mp.url = urljoin('https://moba.ru', source['link']) if source else None
             mp.link = mp.url
@@ -299,12 +300,14 @@ def main():
     ap.add_argument('--costs', type=Path, action='append', default=[])
     ap.add_argument('--snapshot', type=Path, required=True)
     ap.add_argument('--output-plan', type=Path, required=True)
-    ap.add_argument('--reference', choices=['regular', 'discount'], default='regular')
+    ap.add_argument('--reference', choices=['discount'], default='discount')
     ap.add_argument('--apply', action='store_true')
     ap.add_argument('--stock-city')
     ap.add_argument('--move-stock-from', help='Переместить подтверждённый остаток с ошибочного склада, сохранив общее количество')
     ap.add_argument('--create-stock-city-name', help='Название нового склада, если stock-city ещё отсутствует')
     args = ap.parse_args()
+    if args.apply:
+        ap.error('Исторический скрипт работает в режиме сверки. Используйте центр цен для публикации')
     snapshot = json.loads(args.snapshot.read_text())
     if snapshot.get('complete') is not True or snapshot.get('errors'):
         raise SystemExit('Снимок Moba неполный; цены не изменены')
@@ -322,17 +325,8 @@ def main():
         args.output_plan.parent.mkdir(parents=True, exist_ok=True)
         args.output_plan.write_text(json.dumps(plan, ensure_ascii=False, default=str))
         print(json.dumps(plan['summary'], ensure_ascii=False))
-        if args.apply:
-            backup = args.output_plan.with_name(args.output_plan.stem + '-before.json')
-            if backup.exists():
-                raise SystemExit(f'Существующая резервная копия не перезаписывается: {backup}')
-            stats = apply_plan(db, plan, backup, args.stock_city, args.move_stock_from, args.create_stock_city_name)
-            db.commit()
-            print('APPLIED ' + json.dumps(stats, ensure_ascii=False))
-            print('BACKUP ' + str(backup))
-        else:
-            db.rollback()
-            print('DRY RUN: БД не изменена')
+        db.rollback()
+        print('DRY RUN: БД не изменена')
 
 
 if __name__ == '__main__':

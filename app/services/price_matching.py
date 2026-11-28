@@ -34,6 +34,67 @@ def identity_tokens(name: str) -> tuple:
     return tuple(sorted(normalize_name(name).split()))
 
 
+def strict_identity_tokens(name: str) -> tuple:
+    """Equivalent spelling only. Keep model codes, quality, colour and bundles."""
+    text = unicodedata.normalize('NFKC', name or '').casefold().replace('ё', 'е')
+    text = re.sub(r'\bin[- ]?cell\b', 'incell', text)
+    text = re.sub(r'\b(?:модуль с рамкой|в рамке)\b', 'с рамкой', text)
+    text = re.sub(r'\bв сборе с тачскрином\b|\+\s*тач(?:скрин)?\b', 'с тачскрином', text)
+    text = re.sub(r'\b(?:сервис пак|service pack)\b', 'sp', text)
+    text = re.sub(r'\b((?:full\s+)?(?:hd|fhd|qhd))\+', r'\1', text)
+    return identity_tokens(text)
+
+
+def identity_conflicts(own_name: str, supplier_name: str) -> tuple[str, ...]:
+    """Reject explicit incompatible variants even in an old supplied alias."""
+    own = set(strict_identity_tokens(own_name))
+    supplier = set(strict_identity_tokens(supplier_name))
+    conflicts = []
+    for label, variants in (
+        ('panel', {'oled', 'amoled', 'incell', 'tft', 'soft', 'hard'}),
+        ('quality', {'or', 'or100', 'fog', 'премиум', 'oem', 'sp'}),
+        ('platform', {'4g', '5g'}),
+        ('model_variant', {'pro', 'max', 'plus', 'ultra', 'mini', 'lite'}),
+        ('colour', {'черный', 'белый', 'синий', 'красный', 'зеленый', 'серый', 'золотой', 'розовый', 'фиолетовый'}),
+    ):
+        a, b = own & variants, supplier & variants
+        if a != b and ((a and b) or label in ('panel', 'model_variant')):
+            conflicts.append(label)
+    codes = lambda tokens: {t for t in tokens if re.fullmatch(r'(?:[a-z]{1,5}\d+[a-z0-9]*|\d{4,}[a-z][a-z0-9]*)', t)
+                            and t not in {'or100'} and not t.startswith('ios') and not t.endswith(('mah', 'hz'))}
+    a, b = codes(own), codes(supplier)
+    if a and b and not a <= b:
+        conflicts.append('model_code')
+    def frame(name):
+        text = name.casefold()
+        if re.search(r'без\s+рамк', text):
+            return 'without'
+        if re.search(r'(?:с|в)\s+рамк', text):
+            return 'with'
+        if re.search(r'\bмодуль\b', text) and not text.startswith('дисплейный модуль'):
+            return 'with'
+        if re.search(r'в сборе с тачскрином|\+\s*тач', text):
+            return 'without'
+        return None
+    a, b = frame(own_name), frame(supplier_name)
+    if a and b and a != b:
+        conflicts.append('frame')
+    part_codes = battery_codes(own_name)
+    if part_codes and part_codes <= battery_codes(supplier_name) and battery_quality(own_name) == battery_quality(supplier_name):
+        conflicts = [value for value in conflicts if value not in ('model_code', 'platform', 'model_variant')]
+    return tuple(conflicts)
+
+
+def battery_codes(name: str) -> frozenset[str]:
+    text = unicodedata.normalize('NFKC', name or '').upper()
+    values = re.findall(r'\b(?:EB-[A-Z0-9]+|HB\d+[A-Z0-9]*|BLP\d+|B[NPM]\d+[A-Z0-9]*|B\d{3}[A-Z]{1,3}|L\d{2}[A-Z]\d{2}[A-Z]\d{1,2})\b', text)
+    return frozenset(value.replace('-', '') for value in values)
+
+
+def battery_quality(name: str) -> frozenset[str]:
+    return frozenset(strict_identity_tokens(name)) & {'or', 'or100', 'премиум', 'oem', 'sp'}
+
+
 def display_identity_tokens(name: str, *, omit_added_codes=False) -> tuple | None:
     """Старое название Moba из Excel → обновлённое описание дисплея.
 
@@ -49,7 +110,9 @@ def display_identity_tokens(name: str, *, omit_added_codes=False) -> tuple | Non
     def bracket(match):
         value = match[1]
         if (omit_added_codes and re.fullmatch(r'[a-z0-9/ .-]+', value)
-                and re.search(r'\d{3}', value) and re.search('[a-z]', value)):
+                and re.search('[a-z]', value)
+                and (re.search(r'\d{3}', value)
+                     or re.search(r'[a-z]{2,}[-/][a-z0-9]*\d', value))):
             return ''
         technical = r'\s*(?:(?:full\s+)?(?:hd|fhd|qhd|cop|cof)\+?(?:\s+(?:cop|cof))?|\d+[.,]?\d*\s*(?:кд/м[²2]|гц))\s*'
         if all(re.fullmatch(technical, part) for part in value.split(',')):
@@ -75,10 +138,20 @@ class PriceMatcher:
         self.tokens = defaultdict(dict)
         self.displays = defaultdict(dict)
         self.displays_added_codes = defaultdict(dict)
+        self.strict = defaultdict(dict)
+        self.batteries = defaultdict(dict)
+        articles = defaultdict(list)
+        for product in products:
+            articles[product.get('article')].append(product)
+        self.invalid_articles = {article for article, rows in articles.items() if len(rows) != 1}
         for product in products:
             article, name = product.get('article'), product.get('name')
-            if not article or not name:
+            if not article or not name or article in self.invalid_articles:
                 continue
+            self.strict[strict_identity_tokens(name)][article] = product
+            if normalize_name(name).startswith('аккумулятор '):
+                for code in battery_codes(name):
+                    self.batteries[code][article] = product
             self.exact[normalize_name(name)][article] = product
             self.tokens[identity_tokens(name)][article] = product
             key = display_identity_tokens(name)
@@ -109,6 +182,25 @@ class PriceMatcher:
         if len(found) > 1:
             return PriceMatch(None, 'ambiguous', tuple(sorted(found)))
         return PriceMatch(None, 'not_found')
+
+    def strict_match(self, name: str) -> PriceMatch:
+        found = self.strict.get(strict_identity_tokens(name), {})
+        if len(found) == 1:
+            return PriceMatch(next(iter(found.values())), 'strict_identity')
+        return PriceMatch(None, 'ambiguous' if found else 'not_found', tuple(sorted(found)))
+
+    def component_match(self, name: str) -> PriceMatch:
+        codes, quality = battery_codes(name), battery_quality(name)
+        if not normalize_name(name).startswith('аккумулятор ') or not codes or not quality:
+            return PriceMatch(None, 'not_found')
+        found = {}
+        for code in codes:
+            for article, product in self.batteries.get(code, {}).items():
+                if codes <= battery_codes(product['name']) and quality == battery_quality(product['name']):
+                    found[article] = product
+        if len(found) == 1:
+            return PriceMatch(next(iter(found.values())), 'exact_battery_code_and_quality')
+        return PriceMatch(None, 'ambiguous' if found else 'not_found', tuple(sorted(found)))
 
 
 def product_group(name: str) -> str:

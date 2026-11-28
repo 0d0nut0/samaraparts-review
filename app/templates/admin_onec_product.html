@@ -1,0 +1,39 @@
+{% extends "admin_base.html" %}
+{% block title %}1С — карточка номенклатуры{% endblock %}
+{% block admin_content %}
+<h1 class="adm-h1 mb-3">Редактирование номенклатуры в 1С</h1>
+<p class="adm-muted mb-5"><a class="underline" href="/admin/products/{{ product.id }}">← Карточка сайта</a> · {{ product.sku }}</p>
+<div class="adm-card p-5 space-y-4 max-w-3xl">
+  <p class="font-semibold">{{ product.name }}</p>
+  {% if not product.onec_id %}
+    <p class="adm-muted">Нет GUID 1С. Сначала сопоставьте товар с записью в 1С.</p>
+  {% elif not enabled %}
+    <p class="adm-muted">Запись номенклатуры сейчас отключена. Служебной учётной записи 1С нужны отдельные права на изменение справочника. После проверки в тестовой базе администратор сервера включает ONEC_CATALOG_WRITE_ENABLED=true.</p>
+  {% elif error_message %}
+    <p class="adm-muted">{{ error_message }}</p>
+  {% elif current %}
+    <p class="adm-muted">1С: {{ current.Description }} · Артикул: {{ current['Артикул'] or '—' }}</p>
+    {% if preview %}
+      <div class="rounded-lg border border-line dark:border-night-line p-4">
+        <p>Было в 1С: <strong>{{ current.Description }}</strong></p>
+        <p>Будет в 1С: <strong>{{ requested }}</strong></p>
+        <p class="adm-muted mt-2">Обновится только наименование выбранной карточки. Цены, штрихкоды, остатки и документы не затрагиваются.</p>
+      </div>
+      <form method="post" class="flex gap-3 flex-wrap">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="action" value="apply">
+        <button class="adm-btn" type="submit">Подтвердить запись в 1С</button>
+        <a class="adm-btn-ghost" href="/admin/products/{{ product.id }}/onec">Отменить</a>
+      </form>
+    {% else %}
+      <form method="post" class="space-y-3">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="action" value="preview">
+        <label class="adm-label" for="onec-name">Новое название в 1С (не более 100 символов)</label>
+        <input class="adm-input w-full" name="name" id="onec-name" maxlength="100" value="{{ current.Description }}" required>
+        <button class="adm-btn" type="submit">Проверить изменение</button>
+      </form>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

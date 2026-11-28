@@ -1,0 +1,29 @@
+{% extends "admin_base.html" %}
+{% block title %}PARTS — импорт закупочных цен{% endblock %}
+{% block admin_content %}
+<h1 class="adm-h1 mb-3">Обновление только закупочной цены</h1>
+<p class="adm-muted mb-4">Ни ОПТ, ни розница, ни СУПЕРОПТ, ни остатки, ни заказы, ни замки цен не меняются. Все артикула и исходные закупочные цены сверяются с текущей базой.</p>
+{% if import_error %}<div class="adm-card p-4 mb-4 text-red-600">{{ import_error }}</div>{% endif %}
+{% if import_success %}<div class="adm-card p-4 mb-4 text-green-700">{{ import_success }}</div>{% endif %}
+<form method="post" enctype="multipart/form-data" action="/admin/purchase-cost-import" class="adm-card p-5 mb-4 flex gap-3 flex-wrap items-center">
+  <input type="hidden" name="token" value="{{ token }}">
+  <input type="hidden" name="action" value="preview">
+  <input type="file" name="file" accept=".csv,text/csv" required class="adm-input flex-1">
+  <button class="adm-btn" type="submit">1. Проверить файл — без записи</button>
+</form>
+{% if preview %}
+<div class="adm-card p-5 mb-4">
+  <h2 class="font-bold mb-3">Найдено {{ preview|length }} изменений. Пока ничего не записано.</h2>
+  <div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr>
+  <th class="adm-th">Артикул</th><th class="adm-th">Наименование</th><th class="adm-th">Закупка сейчас</th><th class="adm-th">Новая закупка</th>
+  </tr></thead><tbody>
+  {% for row in preview %}<tr><td class="adm-td">{{ row.sku }}</td><td class="adm-td">{{ row.name }}</td><td class="adm-td">{{ row.old }}</td><td class="adm-td">{{ row.new }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <form method="post" action="/admin/purchase-cost-import" class="mt-4 flex gap-3 items-center flex-wrap">
+   <input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="action" value="apply">
+   <label>Для подтверждения напишите <strong>ОБНОВИТЬ</strong>: <input name="confirm" class="adm-input" autocomplete="off" required></label>
+   <button class="adm-btn" type="submit">2. Применить только закупку</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

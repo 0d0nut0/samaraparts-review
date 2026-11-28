@@ -34,6 +34,7 @@ class Order(Base):
 
     created_at = Column(DateTime, server_default=func.now(), nullable=False)
     onec_exported_at = Column(DateTime, nullable=True)  # когда заказ забрала 1С
+    checkout_token = Column(String(64), unique=True, nullable=True)  # повтор POST не создаёт дубль
 
     user = relationship("User", back_populates="orders")
     city = relationship("City")
@@ -46,6 +47,8 @@ class OrderItem(Base):
     order_id = Column(Integer, ForeignKey("orders.id"), nullable=False)
     product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
     quantity = Column(Integer, nullable=False)
+    preorder_quantity = Column(Integer, nullable=False, server_default="0", default=0)
+    preorder_delivery = Column(String(40))
     price_at_time = Column(Numeric(10, 2), nullable=False)
 
     order = relationship("Order", back_populates="items")

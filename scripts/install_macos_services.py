@@ -18,9 +18,14 @@ def main():
     python=str(root/'.venv/bin/python')
     entries={
       'com.samaraparts.web':dict(ProgramArguments=['/usr/bin/caffeinate','-i',python,'-m','uvicorn','app.main:app','--host','127.0.0.1','--port','8000','--proxy-headers','--forwarded-allow-ips','127.0.0.1'],KeepAlive=True,RunAtLoad=True,ThrottleInterval=10),
-      'com.samaraparts.prices':dict(ProgramArguments=[python,'run_parser.py','--apply'],StartCalendarInterval=[dict(Hour=h,Minute=15) for h in (8,12,16,20)]),
       'com.samaraparts.onec':dict(ProgramArguments=[python,'run_onec_sync.py','--apply'],RunAtLoad=True,StartInterval=300),
     }
+    # Do not install a background supplier writer in 1C-first mode.
+    from app.config import settings
+    if settings.MOBA_AUTO_PRICING_ENABLED:
+        entries['com.samaraparts.prices'] = dict(
+            ProgramArguments=[python, 'run_parser.py', '--fetch-only'],
+            StartCalendarInterval=[dict(Hour=h, Minute=15) for h in (8, 12, 16, 20)])
     for label,options in entries.items():
         value=dict(Label=label,WorkingDirectory=str(root),ProcessType='Background',
                    EnvironmentVariables={'PYTHONUNBUFFERED':'1','PATH':'/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin'},

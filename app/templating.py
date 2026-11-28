@@ -2,12 +2,15 @@
 Общий экземпляр Jinja2Templates и подписи для шаблонов (статусы, роли).
 Все роутеры импортируют templates отсюда, чтобы глобальные переменные были одинаковыми.
 """
+import hashlib
 from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
 
 from app import legal, seo
-from app.services.pricing import buyer_prices
+from app.services.pricing import buyer_prices, selling_price
+from app.services.brand_names import public_name
+from app.services.product_photos import product_photo, photo_srcset
 from app.shop_info import SHOP, contact_for_city
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -47,8 +50,23 @@ APPLICATION_STATUS_LABELS = {
     "REJECTED": "Отклонена",
 }
 
+# Собранный CSS (Dockerfile, этап css): есть — подключается он, нет — Tailwind в браузере (режим разработки).
+# Хэш содержимого в адресе сбрасывает кэш браузера после каждой пересборки.
+CSS_BUILD_FILE = BASE_DIR / "static" / "build" / "app.css"
+CSS_BUILD = hashlib.sha256(CSS_BUILD_FILE.read_bytes()).hexdigest()[:10] if CSS_BUILD_FILE.is_file() else ""
+
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+def email_signup() -> bool:
+    """Регистрация с подтверждением e-mail включена и почта настроена."""
+    from app.config import settings
+    from app.services import email_verification
+    return settings.REGISTRATION_EMAIL_ENABLED and email_verification.configured()
+
+
+templates.env.filters["public_name"] = public_name
 templates.env.globals.update(
+    css_build=CSS_BUILD,
+    email_signup=email_signup,
     status_labels=ORDER_STATUS_LABELS,
     status_classes=ORDER_STATUS_CLASSES,
     role_labels=ROLE_LABELS,
@@ -57,6 +75,9 @@ templates.env.globals.update(
     shop=SHOP,
     shop_contact=contact_for_city,
     buyer_prices=buyer_prices,
+    selling_price=selling_price,
+    product_photo=product_photo,
+    photo_srcset=photo_srcset,
     seo=seo,
     legal=legal,
 )

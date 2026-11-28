@@ -3,7 +3,55 @@
 {% block title %}Админ — Интеграция с 1С{% endblock %}
 {% block admin_content %}
 <h1 class="adm-h1 mb-2">Интеграция с 1С</h1>
-<p class="adm-muted mb-6">1С:Управление торговлей 11 → «Обмен с сайтами» (CommerceML). Инструкция — <code>docs/1C_INTEGRATION.md</code>.</p>
+<p class="adm-muted mb-6">1С:Управление торговлей 11: номенклатура и остатки — источник 1С. Работа с ценами — отдельно. <a class="underline" href="/admin/excel-prices">Центр управления ценами</a>.</p>
+<section class="adm-card p-5 mb-6 text-sm space-y-2">
+  <h2 class="font-bold">Режим работы с ценами</h2>
+  <p>Автоматическое изменение цен из Moba: <strong>{{ 'включено' if s.MOBA_AUTO_PRICING_ENABLED else 'выключено' }}</strong>.</p>
+  <p>Публикация пакетов из центра цен: <strong>{{ 'включена' if s.ONEC_SOURCE_ONLY and s.EXCEL_PRICES_WRITE_ENABLED else 'выключена' }}</strong>.</p>
+  <p>Редактирование названий номенклатуры 1С через сайт: <strong>{{ 'доступно при наличии прав 1С' if s.ONEC_CATALOG_WRITE_ENABLED and s.ONEC_SOURCE_ONLY else 'выключено до проверки прав' }}</strong>.</p>
+  {% if not s.MOBA_AUTO_PRICING_ENABLED %}
+  <p class="adm-muted">Текущие цены не пересчитываются по Moba. Синхронизация номенклатуры, закупок и остатков продолжает работать. Новые товары без подтверждённых цен остаются «Цена по запросу».</p>
+  {% endif %}
+</section>
+
+<section class="adm-card p-6 mb-6">
+<h2 class="font-bold mb-3">Обмен с 1С: номенклатура, закупки, остатки{% if s.MOBA_AUTO_PRICING_ENABLED %} и цены{% endif %}</h2>
+<p class="adm-muted mb-4">{% if s.MOBA_AUTO_PRICING_ENABLED %}Включён расчёт по поставщику. Перед публикацией цены проверяются в 1С.{% else %}Автоматический пересчёт цен отключён: обмен обновляет учётные данные без изменения продажных тарифов.{% endif %} Заказы и складские документы требуют отдельной проверки при проведении.</p>
+<form method="post" action="/admin/integration-1c/run" class="flex flex-wrap gap-3">
+<input type="hidden" name="csrf" value="{{ exchange_csrf }}">
+<button class="adm-btn" name="mode" value="preview">1. Проверить без записи</button>
+<button class="adm-btn" name="mode" value="apply">2. Обновить каталог и остатки</button>
+</form>
+{% if exchange_job %}
+<p class="mt-4"><b>{% if exchange_job.state == 'success' and exchange_job.summary and exchange_job.summary.mode == 'inventory-only' %}Номенклатура и остатки синхронизированы; продажные цены не изменены{% else %}{{ {'queued':'В очереди','running':'Выполняется','preview':'Проверка завершена, данные не изменены','success':'Цены проверены в 1С, сайт обновлён','partial':'Обмен выполнен частично: каталог и остатки обновлены, цены не пересчитаны','error':'Обмен завершился с ошибкой'}.get(exchange_job.state, exchange_job.state) }}{% endif %}</b></p>
+<p class="adm-muted">Начало: {{ exchange_job.started_at or '—' }} · Завершение: {{ exchange_job.finished_at or '—' }}</p>
+{% if exchange_job.message %}<p style="color:#a22">{{ exchange_job.message }}</p>{% endif %}
+{% if exchange_job.summary %}
+{% set inventory_report = exchange_job.summary.publication or exchange_job.summary.inventory or exchange_job.summary %}
+{% if inventory_report.unverified_order_held_units is defined and inventory_report.unverified_order_held_units %}
+<p class="adm-muted">По переданным заказам сайта удержано {{ inventory_report.unverified_order_held_units }} ед. до подтверждения резервов или отгрузки. Передача заказа сама по себе не освобождает количество.</p>
+{% endif %}
+{% if exchange_job.summary.inventory %}
+<p>{% if not exchange_job.summary.applied %}В плане без записи: {% endif %}новых товаров: {{ exchange_job.summary.inventory.created }} · Обновлено товаров: {{ exchange_job.summary.inventory.linked_or_updated }} · Строк остатков изменено: {{ exchange_job.summary.inventory.stock_changed_rows | default('загрузка остатков выключена') }}</p>
+{% set quarantine = exchange_job.summary.inventory.quarantine %}
+{% if quarantine and quarantine['count'] %}
+<details class="mt-3">
+<summary>Конфликты товаров: {{ quarantine['count'] }}. Спорные карточки, цены и остатки сохранены.</summary>
+<p class="adm-muted">Сверьте модель и штрихкод на упаковке с обеими карточками в 1С. После исправления источника повторите проверку обмена.</p>
+<div style="overflow-x:auto"><table class="adm-table"><thead><tr><th>SKU сайта</th><th>Товар из 1С</th><th>Связанная карточка сайта</th></tr></thead><tbody>
+{% for conflict in quarantine['items'] %}
+<tr><td>{{ conflict.sku }}</td><td>{{ conflict.incoming_name }}<br><small>{{ conflict.incoming_onec_id }}</small></td><td>{{ conflict.existing_name }}<br><small>{{ conflict.existing_onec_id }}</small></td></tr>
+{% endfor %}
+</tbody></table></div>
+</details>
+{% endif %}
+{% else %}
+<p>Товаров в 1С: {{ exchange_job.summary.source_products }} · С готовыми ценами: {{ exchange_job.summary.priced_products }} · Изменений цен в 1С: {{ exchange_job.summary.changed_price_rows }}</p>
+{% endif %}
+{% endif %}
+{% endif %}
+<p class="mt-3"><a class="link" href="/admin/integration-1c">Обновить статус</a> · <a class="link" href="/admin/guide">Инструкция сотруднику</a> · <a class="link" href="/admin/integration-1c/catalog-plan.csv">Сверка всех товаров (CSV)</a></p>
+</section>
 
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
     {{ m.stat("Обмен", "ВКЛЮЧЁН" if s.ONEC_EXCHANGE_ENABLED else "ВЫКЛЮЧЕН", "ONEC_EXCHANGE_ENABLED в .env") }}
@@ -12,15 +60,73 @@
     {{ m.stat("Заказов передано в 1С", stats.orders_exported) }}
 </div>
 
+<section class="adm-card p-6 mb-6 text-sm space-y-3">
+    <h2 class="font-bold text-gray-900 dark:text-white">Удержания товаров по заказам сайта</h2>
+    <p class="adm-muted">Только чтение: учтены товары со связью с 1С в городах с настроенным складом 1С. Это <b>локальные удержания сайта</b>, а не подтверждённые резервы или отгрузки в УТ 11.</p>
+    <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
+      {{ m.stat("Всего удержано, шт.", holds.local_held_units) }}
+      {{ m.stat("Заказы переданы в 1С, шт.", holds.exported_unverified_units) }}
+      {{ m.stat("Завершённые заказы, шт.", holds.completed_held_units) }}
+      {{ m.stat("Завершены и переданы, шт.", holds.completed_exported_held_units) }}
+      {{ m.stat("Переданы более 72 ч назад, шт.", holds.exported_older_72h_units) }}
+    </div>
+    {% if holds.completed_exported_held_units %}
+      <p style="color:#a22"><b>Нужна сверка:</b> по завершённым заказам сохраняется локальное удержание {{ holds.completed_exported_held_units }} шт. Проверьте фактические движения в 1С до снятия резерва.</p>
+    {% endif %}
+    {% if holds.exported_older_72h_units %}
+      <p class="adm-muted">Переданные более трёх суток назад позиции стоит выборочно сверить с заказами и отгрузками в 1С. Сам по себе возраст заказа не означает ошибку.</p>
+    {% endif %}
+    <p class="adm-muted">Подтверждение получения CommerceML-XML не подтверждает проведение или физический резерв. Эта панель ничего не изменяет в документах и остатках.</p>
+</section>
+
+<div class="adm-card p-6 mb-6 text-sm space-y-2">
+    <h2 class="font-bold text-gray-900 dark:text-white">Цены сайта → 1С (OData)</h2>
+    <p class="adm-muted">Выше «Обмен включён» относится к приёму данных CommerceML из 1С. Это не подтверждение отправки продажных цен обратно.</p>
+    <p>Регламентные задания Bothost: <b>{{ 'включены' if outgoing.jobs_enabled else 'выключены' }}</b></p>
+    <p>Подключение OData: <b>{{ 'реквизиты заданы' if outgoing.odata_configured else 'не настроено' }}</b></p>
+    {% if outgoing.last_verified %}
+    <p>Последняя подтверждённая запись цен в 1С: <b>{{ outgoing.last_completed }}</b>, изменённых строк: <b>{{ outgoing.last_changed }}</b>.</p>
+    {% else %}
+    <p style="color:#9b3c16">Подтверждённых сведений о записи цен в 1С на этом сервере нет.</p>
+    {% endif %}
+    <p class="adm-muted">Для продажи по новым ценам подготовьте пакет в <a class="link" href="/admin/excel-prices">центре цен</a>. В предпросмотре сверяйте старые и новые суммы. Запись доступна только после отдельного включения и подтверждения пакета.</p>
+</div>
+
+<div class="adm-card p-6 mb-6 text-sm">
+    <h2 class="font-bold text-gray-900 dark:text-white mb-2">Проверка ручных цен и выгрузки в 1С</h2>
+    <p class="adm-muted mb-4">Только чтение данных. Ничего не пересчитывает и не отправляет в 1С.
+       Для 186 ручных позиций проверьте число замков и CSV с закрытыми замками;
+       остальные заблокированные товары тоже входят в счётчик.</p>
+    <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
+      {{ m.stat("Товаров с замком", stats.locked_total) }}
+      {{ m.stat("Готовы к выгрузке в 1С", stats.locked_ready_1c) }}
+      {{ m.stat("Без розничной / ОПТ", stats.locked_missing_sale) }}
+      {{ m.stat("Без связи с 1С", stats.locked_unlinked_1c) }}
+      {{ m.stat("Без закупочной цены", stats.locked_missing_cost) }}
+      {{ m.stat("Продажа ниже закупки", stats.locked_below_cost) }}
+      {{ m.stat("СуперОПТ ниже закупка + 15%", stats.locked_super_below_margin) }}
+    </div>
+    {% if stats.locked_missing_sale or stats.locked_unlinked_1c or stats.locked_below_cost or stats.locked_super_below_margin %}
+    <p class="mt-3" style="color: #a22">Есть позиции для проверки. Перед массовой выгрузкой откройте CSV с заблокированными ценами и проверьте соответствие 1С.</p>
+    {% else %}
+    <p class="adm-muted mt-3">В этих проверках ошибок не обнаружено. Сопоставление с исходным CSV всё равно необходимо.</p>
+    {% endif %}
+</div>
+
 <div class="adm-card p-6 mb-6 text-sm space-y-2">
     <h3 class="font-bold text-gray-900 dark:text-white mb-2">Параметры узла обмена в 1С</h3>
     <div><span class="adm-muted">Адрес сайта:</span> <code class="font-mono">{{ exchange_url }}</code>
         <span class="adm-muted">(для 1С из облака нужен публичный HTTPS-адрес, не localhost)</span></div>
     <div><span class="adm-muted">Логин обмена:</span> <code>{{ s.ONEC_EXCHANGE_LOGIN or '— не задан —' }}</code></div>
     <div><span class="adm-muted">Пароль обмена:</span> {{ 'задан' if s.ONEC_EXCHANGE_PASSWORD else '— не задан —' }}</div>
-    <div><span class="adm-muted">Вид закупочной цены из 1С:</span> «{{ s.ONEC_PRICE_TYPE_PURCHASE }}». Продажные цены рассчитывает сайт.</div>
-    <div><a class="link" href="/admin/integration-1c/prices.csv">Скачать Розницу, ОПТ и СуперОПТ для 1С</a></div>
-    <p>Обратная загрузка цен требует настройки на стороне 1С. Стандартный обмен CommerceML сам по себе её не выполняет.</p>
+    <div><span class="adm-muted">Вид закупочной цены из 1С:</span> «{{ s.ONEC_PRICE_TYPE_PURCHASE }}». {% if s.MOBA_AUTO_PRICING_ENABLED %}Продажные цены рассчитываются по настроенной политике.{% else %}Продажные цены не рассчитываются по Moba автоматически.{% endif %}</div>
+    <div class="grid gap-2 mt-3">
+        <a class="link" href="/admin/integration-1c/prices.csv">Скачать все актуальные цены сайта для 1С (CSV)</a>
+        <a class="link" href="/admin/integration-1c/prices.csv?manual_only=true">Скачать цены товаров с закрытым замком (CSV)</a>
+    </div>
+    <p class="adm-muted mt-2">Выгрузка берёт цены из карточек товаров сайта, включая позиции без MobaPrice.
+    Это <b>файлы для загрузки в 1С</b>, а не автоматический импорт: стандартный CommerceML сам не читает прайс сайта.
+    При загрузке сопоставляйте номенклатуру по Ид 1С или артикулу, не изменяйте закупку и остатки.</p>
     <div><span class="adm-muted">Склад по умолчанию:</span> {{ s.ONEC_DEFAULT_CITY_ID or 'не задан' }}</div>
 </div>
 

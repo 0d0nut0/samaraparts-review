@@ -1,6 +1,6 @@
 {# Общие элементы витрины. Подключение: {% import "_ui.html" as ui with context %} #}
 
-{# Значок типа детали по названию товара — фото у товаров нет, значок помогает узнать деталь в списке #}
+{# Значок типа детали: используем, если у конкретного товара нет фотографии. #}
 {% macro part_icon(name, size='w-7 h-7') -%}
 {%- set n = (name or '')|lower -%}
 <svg class="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -47,13 +47,14 @@
 {%- endmacro %}
 
 {# Наличие: в выбранном городе и всего #}
-{% macro stock_line(st, city) -%}
-{%- if st is none -%}
-<span class="stock-no">Под заказ</span>
+{% macro stock_line(st, city, delivery=none) -%}
+{% if delivery and (not st or st.total <= 0) %}<span class="stock-other">Под заказ · {{ delivery }}</span>
+{% elif not st %}
+<span class="stock-no">Нет в наличии</span>
 {%- elif st.city > 0 -%}
-<span class="stock-ok font-medium">● {{ st.city }} шт.</span> <span class="text-muted dark:text-night-muted">{{ 'на складе «' ~ city.name ~ '»' if city else 'в наличии' }}</span>
+<span class="stock-ok font-medium"><span aria-hidden="true">✓</span> В наличии</span>
 {%- elif st.total > 0 -%}
-<span class="text-amber-700 dark:text-amber-400">В другом городе: {{ st.total }} шт.</span>
+<span class="stock-other">В наличии в другом городе</span>
 {%- else -%}
 <span class="stock-no">Нет в наличии</span>
 {%- endif -%}
@@ -62,47 +63,201 @@
 {# Карточка товара в сетке каталога #}
 {% macro product_card(p, st, city, wholesale=false) %}
 {% set bp = buyer_prices(p, wholesale, authenticated=(request.state.user is not none), price_type=(request.state.user.effective_price_type if request.state.user else none)) %}{% set price = bp.price %}
-<article data-product-card class="card flex flex-col p-4 hover:border-ink/40 dark:hover:border-night-muted transition">
-    <div class="flex items-start gap-3">
-        {% if p.image %}
-        <img src="{{ p.image }}" alt="" loading="lazy" class="w-16 h-16 shrink-0 rounded-lg object-contain bg-white border border-line dark:border-night-line">
+{% set photo = product_photo(p) %}
+<article data-product-card class="card product-tile">
+    <a class="product-media" href="/catalog/{{ p.sku|urlencode }}" aria-hidden="true" tabindex="-1">
+        {% if photo %}
+        <img src="{{ photo }}" {% if photo_srcset(photo) %}srcset="{{ photo_srcset(photo) }}" sizes="(max-width:639px) 104px, (max-width:1023px) 45vw, 320px"{% endif %} alt="{{ p.name|public_name }}" loading="lazy" decoding="async" width="240" height="180">
         {% else %}
-        <span class="w-11 h-11 shrink-0 rounded-lg bg-paper dark:bg-night text-ink/70 dark:text-night-muted grid place-items-center">{{ part_icon(p.name, 'w-6 h-6') }}</span>
+        <span class="product-placeholder">{{ part_icon(p.name, 'w-12 h-12') }}</span>
         {% endif %}
-        <div class="min-w-0">
-            <a href="/catalog/{{ p.sku|urlencode }}" class="block text-[15px] leading-snug font-medium line-clamp-3 hover:underline underline-offset-2">{{ p.name }}</a>
-            <div class="sku mt-1 truncate">{{ p.sku }}</div>
-        </div>
+    </a>
+    <div class="product-copy">
+        <div class="product-availability">{{ stock_line(st, city, p.sp_delivery) }}</div>
+        <a href="/catalog/{{ p.sku|urlencode }}" class="product-title" title="{{ p.name|public_name }}">{{ p.name|public_name }}</a>
+        <div class="sku">{{ p.sku }}</div>
     </div>
-    <div class="mt-auto pt-4">
-        <div class="text-[13px] mb-2.5">{{ stock_line(st, city) }}</div>
-        <div class="flex items-end justify-between gap-3">
+    <div class="product-purchase">
             {% if price is none %}
-            <div>
-                <div class="font-semibold leading-none">Цена по запросу</div>
+            <div class="product-price-row">
+                <div class="product-price-request">Цена по запросу</div>
                 <div class="hint mt-1">уточните у менеджера</div>
             </div>
-            <button type="button" class="btn-secondary h-10 px-3 text-sm shrink-0 whitespace-nowrap" onclick='openChat({{ ("Подскажите цену: " ~ p.name ~ " (" ~ p.sku ~ ")")|tojson }})'>Узнать цену</button>
+            <button type="button" class="btn-secondary" onclick='openChat({{ ("Подскажите цену: " ~ p.name ~ " (" ~ p.sku ~ ")")|tojson }})'>Узнать цену</button>
             {% else %}
-            <div>
-                <div class="price text-xl leading-none">{{ money(price) }}</div>
+            <div class="product-price-row">
+                <div class="price">{{ money(price) }}</div>
                 <div class="hint mt-1">{% if bp.wholesale %}оптовая цена{% else %}розничная цена{% endif %}</div>
+                {% if bp.wholesale and bp.regular_price and bp.regular_price > price %}<div class="text-xs text-gray-500 dark:text-gray-400 mt-1">Розница: {{ money(bp.regular_price) }}</div>{% endif %}
             </div>
-            {% if st and st.total > 0 %}
-            <button type="button" class="btn-primary h-10 px-3 text-sm shrink-0 whitespace-nowrap"
+            {% if p.sp_delivery or (st and st.total > 0) %}
+            <button type="button" class="btn-primary"
                     hx-post="/cart/add" hx-vals='{{ {"sku": p.sku}|tojson }}' hx-swap="none"
                     data-add-to-cart data-name="{{ p.name[:60] }}"
                     data-done="✓ Добавлено">В корзину</button>
             {% else %}
-            <button type="button" class="btn-secondary h-10 px-3 text-sm shrink-0 whitespace-nowrap" onclick='openChat({{ ("Под заказ: " ~ p.name ~ " (" ~ p.sku ~ "). Когда будет?")|tojson }})'>Под заказ</button>
+            <button type="button" class="btn-secondary" onclick='openChat({{ ("Под заказ: " ~ p.name ~ " (" ~ p.sku ~ "). Когда будет?")|tojson }})'>Под заказ</button>
             {% endif %}
             {% endif %}
-        </div>
-        {% if price is not none %}
-        <div class="hint mt-3 pt-3 border-t border-line/60 dark:border-night-line">
-            Розница и опт · {{ 'Ваш тариф: ' ~ {'retail':'Розница','wholesale':'ОПТ','super_wholesale':'СуперОПТ'}.get(bp.price_type, 'Розница') if request.state.user else 'Оптовые условия — после одобрения заявки' }}
-        </div>
+    </div>
+</article>
+{% endmacro %}
+
+{% macro variant_offer(option, stock, price, selected_sku, show_grade=true) %}
+{% set v = option.product %}
+{% set selected = v.sku == selected_sku %}
+<a href="/catalog/{{ v.sku|urlencode }}"
+   {% if selected %}aria-current="true"{% endif %}
+   class="flex items-center justify-between gap-3 px-3 py-2.5 text-sm hover:bg-paper dark:hover:bg-night {{ 'bg-paper dark:bg-night ring-1 ring-inset ring-signal' if selected else '' }}">
+    <span class="min-w-0">
+        <span class="block font-semibold leading-snug">
+            {{ option.label }}
+        </span>
+        <span class="block hint mt-0.5">
+            {% if stock and stock.total > 0 %}<span class="stock-ok">✓ В наличии</span>
+            {% else %}Нет в наличии{% endif %}
+            · {{ v.sku }}
+        </span>
+    </span>
+    <span class="shrink-0 text-right tabular-nums {{ 'font-bold' if price is not none else 'hint' }}">
+        {{ money(price) if price is not none else 'По запросу' }}
+    </span>
+</a>
+{% endmacro %}
+
+{% macro variant_picker(options, stocks, city, wholesale, selected_sku=none) %}
+{% set rebuilt = options|selectattr('label','equalto','OR')|list %}
+{% set rendered = namespace(rebuilt=false) %}
+<div class="grid grid-cols-2 gap-2" role="group" aria-label="Варианты дисплея">
+    {% for option in options %}
+    {% set v = option.product %}
+    {% set selected = v.sku == selected_sku %}
+    {% if option.label == 'OR' and rebuilt|length > 1 %}
+        {% if not rendered.rebuilt %}
+        {% set rendered.rebuilt = true %}
+        {% set cluster = namespace(prices=[], selected=false) %}
+        {% for sibling in rebuilt %}
+            {% set sibling_price = buyer_prices(sibling.product, wholesale, authenticated=(request.state.user is not none), price_type=(request.state.user.effective_price_type if request.state.user else none)).price %}
+            {% if sibling_price is not none %}{% set cluster.prices = cluster.prices + [sibling_price] %}{% endif %}
+            {% if sibling.product.sku == selected_sku %}{% set cluster.selected = true %}{% endif %}
+        {% endfor %}
+        <details class="col-span-2 rounded-xl border border-line dark:border-night-line overflow-hidden {{ 'border-signal ring-1 ring-signal' if cluster.selected else '' }}" {% if cluster.selected %}open{% endif %}>
+            <summary class="flex items-center justify-between cursor-pointer gap-2 p-3 bg-white dark:bg-night-surface hover:bg-paper dark:hover:bg-night list-none [&::-webkit-details-marker]:hidden">
+                <span class="min-w-0">
+                    <span class="block font-bold text-sm">OR</span>
+                    <span class="hint text-xs">{{ rebuilt|length }} отдельных товара</span>
+                </span>
+                <span class="text-right shrink-0">
+                    <span class="block font-bold text-sm">{{ 'от ' ~ money(cluster.prices|min) if cluster.prices else 'По запросу' }}</span>
+                    <span class="hint text-xs">Выбрать цену ⌄</span>
+                </span>
+            </summary>
+            <div class="grid grid-cols-2 gap-2 p-2 bg-paper/40 dark:bg-night/40 border-t border-line dark:border-night-line">
+                {% for sibling in rebuilt %}
+                {% set other = sibling.product %}
+                {% set other_selected = other.sku == selected_sku %}
+                {% set other_price = buyer_prices(other, wholesale, authenticated=(request.state.user is not none), price_type=(request.state.user.effective_price_type if request.state.user else none)).price %}
+                {% set other_stock = stocks.get(other.sku) %}
+                <a href="/catalog/{{ other.sku|urlencode }}"
+                   title="OR · {{ other.sku }}"
+                   {% if other_selected %}aria-current="true"{% endif %}
+                   class="min-h-[82px] flex flex-col justify-between gap-2 rounded-lg border p-2.5 bg-white dark:bg-night-surface hover:border-signal/70 {{ 'border-signal ring-1 ring-signal' if other_selected else 'border-line dark:border-night-line' }}">
+                    <span class="font-semibold text-xs">Вариант {{ loop.index }}</span>
+                    <span class="font-bold text-sm">{{ money(other_price) if other_price is not none else 'По запросу' }}</span>
+                    <span class="text-[11px] hint">{{ '✓ В наличии' if other_stock and other_stock.total > 0 else 'Нет в наличии' }} · арт. {{ other.sku }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </details>
         {% endif %}
+    {% else %}
+    {% set price = buyer_prices(v, wholesale, authenticated=(request.state.user is not none), price_type=(request.state.user.effective_price_type if request.state.user else none)).price %}
+    {% set stock = stocks.get(v.sku) %}
+    <a href="/catalog/{{ v.sku|urlencode }}"
+       title="{{ option.label }} · Артикул {{ v.sku }}"
+       {% if selected %}aria-current="true"{% endif %}
+       class="min-w-0 min-h-[96px] flex flex-col justify-between rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal
+       {{ 'border-signal bg-signal/10 ring-1 ring-signal' if selected else 'border-line dark:border-night-line bg-white dark:bg-night-surface hover:border-signal/70 hover:bg-paper dark:hover:bg-night' }}">
+        <span class="block text-[12px] sm:text-[13px] font-semibold leading-tight break-words">{{ option.label }}</span>
+        <span class="mt-2 block">
+            <span class="block text-[14px] font-bold tabular-nums {{ 'text-ink dark:text-night-text' if price is not none else 'text-muted dark:text-night-muted' }}">{{ money(price) if price is not none else 'По запросу' }}</span>
+            <span class="block mt-1 text-[11px] leading-tight {{ 'stock-ok' if stock and stock.total > 0 else 'hint' }}">
+                {{ '✓ В наличии' if stock and stock.total > 0 else 'Нет в наличии' }}
+            </span>
+            {% if option.show_sku %}<span class="block mt-1 text-[10px] text-muted dark:text-night-muted">Арт. {{ v.sku }}</span>{% endif %}
+        </span>
+    </a>
+    {% endif %}
+    {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro variant_options(options, stocks, city, wholesale, selected_sku=none) %}
+<div class="rounded-xl border border-line dark:border-night-line divide-y divide-line dark:divide-night-line overflow-hidden" aria-label="Варианты качества">
+    {% for grade in options|map(attribute='grade')|unique %}
+    {% set group = options|selectattr('grade', 'equalto', grade)|list %}
+    {% set offers = namespace(values=[], prices=[], selected=false) %}
+    {% for option in group %}
+        {% set v = option.product %}
+        {% set price = buyer_prices(v, wholesale, authenticated=(request.state.user is not none), price_type=(request.state.user.effective_price_type if request.state.user else none)).price %}
+        {% set offers.values = offers.values + [(option, stocks.get(v.sku), price)] %}
+        {% if price is not none %}{% set offers.prices = offers.prices + [price] %}{% endif %}
+        {% if v.sku == selected_sku %}{% set offers.selected = true %}{% endif %}
+    {% endfor %}
+    {% if group|length == 1 %}
+        {% set option, stock, price = offers.values[0] %}
+        {{ variant_offer(option, stock, price, selected_sku) }}
+    {% else %}
+    <details class="group" {% if offers.selected %}open{% endif %}>
+        <summary class="flex items-center justify-between gap-3 px-3 py-3 cursor-pointer text-sm list-none [&::-webkit-details-marker]:hidden hover:bg-paper dark:hover:bg-night">
+            <span class="min-w-0 font-semibold">{{ grade }} <span class="hint font-normal">· {{ group|length }}</span></span>
+            <span class="shrink-0 flex items-center gap-2 font-semibold">
+                <span>{{ 'от ' ~ money(offers.prices|min) if offers.prices else 'По запросу' }}</span>
+                <span aria-hidden="true" class="text-muted dark:text-night-muted group-open:rotate-180">⌄</span>
+            </span>
+        </summary>
+        <div class="bg-paper/50 dark:bg-night/50 border-t border-line dark:border-night-line divide-y divide-line dark:divide-night-line">
+            {% for option, stock, price in offers.values %}
+                {{ variant_offer(option, stock, price, selected_sku, show_grade=false) }}
+            {% endfor %}
+        </div>
+    </details>
+    {% endif %}
+    {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro variant_card(p, options, stocks, city, wholesale) %}
+{% set photo = product_photo(p) %}
+{% set name = options[0].title %}
+{% set prices = namespace(values=[]) %}
+{% set availability = namespace(city=0, total=0) %}
+{% for option in options %}
+    {% set price = buyer_prices(option.product, wholesale, authenticated=(request.state.user is not none), price_type=(request.state.user.effective_price_type if request.state.user else none)).price %}
+    {% if price is not none %}{% set prices.values = prices.values + [price] %}{% endif %}
+    {% set st = stocks.get(option.product.sku) %}
+    {% if st and st.city > 0 %}{% set availability.city = 1 %}{% endif %}
+    {% if st and st.total > 0 %}{% set availability.total = 1 %}{% endif %}
+{% endfor %}
+<article data-product-card class="card product-tile variant-tile">
+    <a class="product-media" href="/catalog/{{ p.sku|urlencode }}" aria-hidden="true" tabindex="-1">
+        {% if photo %}<img src="{{ photo }}" {% if photo_srcset(photo) %}srcset="{{ photo_srcset(photo) }}" sizes="(max-width:639px) 104px, (max-width:1023px) 45vw, 320px"{% endif %} alt="{{ p.name|public_name }}" loading="lazy" decoding="async" width="240" height="180">
+        {% else %}<span class="product-placeholder">{{ part_icon(p.name, 'w-12 h-12') }}</span>{% endif %}
+    </a>
+    <div class="product-copy">
+        <div class="product-availability">{{ stock_line(availability, city) }}</div>
+        <a href="/catalog/{{ p.sku|urlencode }}" class="product-title" title="{{ name|public_name }}">{{ name|public_name }}</a>
+        <div class="variant-grade-list" aria-label="Доступные качества">{% for grade in options|map(attribute='grade')|unique %}<span>{{ grade }}</span>{% endfor %}</div>
+    </div>
+    <div class="product-purchase variant-purchase">
+        <div class="product-price-row">
+            {% if prices.values %}<div class="price">от {{ money(prices.values|min) }}</div><div class="hint mt-1">зависит от варианта</div>
+            {% else %}<div class="product-price-request">Цена по запросу</div>{% endif %}
+        </div>
+        <details class="quality-picker" data-quality-variants>
+            <summary>Выбрать качество <span class="quality-count">{{ options|length }}</span><span class="quality-chevron" aria-hidden="true">⌄</span></summary>
+            <div class="quality-list">{{ variant_options(options, stocks, city, wholesale) }}</div>
+        </details>
     </div>
 </article>
 {% endmacro %}

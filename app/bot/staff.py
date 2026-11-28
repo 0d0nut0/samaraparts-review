@@ -15,11 +15,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from app.bot.common import BTN_ADMIN, esc, kb, main_menu, site
-from app.models import Order, User, WholesaleApplication
+from app.bot.permissions import is_bot_admin
+from app.models import Order, User
 from app.models.chat import ChatStatus, ChatThread
 from app.models.order import OrderStatus
 from app.models.user import UserRole
-from app.models.wholesale_application import ApplicationStatus
 from app.services import chat, order_service, telegram
 
 router = Router(name="staff")
@@ -40,7 +40,7 @@ async def _deny(event) -> bool:
 @router.message(F.text == BTN_ADMIN)
 @router.message(Command("admin"))
 async def admin_summary(message: Message, db: AsyncSession, user: User):
-    if not user.is_superuser:
+    if not is_bot_admin(user):
         await _deny(message)
         return
     new_orders = (await db.execute(select(func.count(Order.id)).where(Order.status == OrderStatus.PENDING))).scalar_one()
@@ -60,7 +60,7 @@ async def admin_summary(message: Message, db: AsyncSession, user: User):
 
 @router.callback_query(F.data.regexp(r"^ord:\d+:[A-Z]+$"))
 async def order_status(cb: CallbackQuery, db: AsyncSession, user: User):
-    if not user.is_superuser:
+    if not is_bot_admin(user):
         await _deny(cb)
         return
     _, order_id, status = cb.data.split(":")
@@ -71,6 +71,7 @@ async def order_status(cb: CallbackQuery, db: AsyncSession, user: User):
     if current and current.status.name == status:
         await cb.answer("Статус уже установлен")
         return
+    was_exported = bool(current and current.onec_exported_at)
     try:
         order = await order_service.change_order_status(db, int(order_id), OrderStatus[status], user.id)
         await db.commit()
@@ -79,8 +80,10 @@ async def order_status(cb: CallbackQuery, db: AsyncSession, user: User):
         return
     label = telegram.ORDER_STATUS_TEXT[status]
     await cb.answer(f"Заказ № {order_id}: {label}")
+    if was_exported:
+        await cb.message.answer(f"Заказ № {order_id} уже передан в 1С. Проверьте и измените его статус в 1С вручную.")
     try:
-        await cb.message.edit_text(cb.message.html_text + f"\n\n➡️ <b>{label}</b> — {esc(user.full_name or user.username)}",
+        await cb.message.edit_text(cb.message.html_text + f"\n\n➡️ <b>{label}</b> — {esc(user.display_name)}",
                                    reply_markup=telegram.keyboard(telegram.order_admin_rows(order)))
     except Exception:
         pass
@@ -89,31 +92,30 @@ async def order_status(cb: CallbackQuery, db: AsyncSession, user: User):
 
 @router.callback_query(F.data.regexp(r"^ws:\d+:(APPROVED|REJECTED)$"))
 async def wholesale_decision(cb: CallbackQuery, db: AsyncSession, user: User):
-    if not user.is_superuser:
+    if not is_bot_admin(user):
         await _deny(cb)
         return
     _, app_id, status = cb.data.split(":")
-    application = (await db.execute(select(WholesaleApplication).options(joinedload(WholesaleApplication.user))
-                                    .where(WholesaleApplication.id == int(app_id)))).scalar_one_or_none()
-    if not application or application.status != ApplicationStatus.PENDING:
-        await cb.answer("Заявка уже обработана", show_alert=True)
+    from app.services import wholesale
+    try:
+        application = await wholesale.decide(db, int(app_id), status)
+        await db.commit()
+    except ValueError as exc:
+        await db.rollback()
+        await cb.answer(str(exc), show_alert=True)
         return
-    application.status = ApplicationStatus[status]
-    approved = status == "APPROVED"
-    if approved and application.user.role == UserRole.RETAIL:
-        application.user.role = UserRole.WHOLESALE
-    await db.commit()
+    approved = status == 'APPROVED'
     await cb.answer("Одобрено" if approved else "Отклонено")
     try:
         await cb.message.edit_text(cb.message.html_text + f"\n\n➡️ <b>{'Одобрено' if approved else 'Отклонено'}</b>", reply_markup=None)
     except Exception:
         pass
-    await telegram.notify_wholesale_result(application.user_id, approved)
+    await telegram.notify_wholesale_result(application.user_id, approved, application.tariff)
 
 
 @router.callback_query(F.data.regexp(r"^chat:\d+:reply$"))
 async def reply_start(cb: CallbackQuery, db: AsyncSession, user: User, state: FSMContext):
-    if not user.is_superuser:
+    if not is_bot_admin(user):
         await _deny(cb)
         return
     thread_id = int(cb.data.split(":")[1])
@@ -132,7 +134,7 @@ async def reply_cancel(message: Message, user: User, state: FSMContext):
 
 @router.message(StaffReply.text, F.text)
 async def reply_send(message: Message, db: AsyncSession, user: User, state: FSMContext):
-    if not user.is_superuser:
+    if not is_bot_admin(user):
         await state.clear()
         return
     thread_id = (await state.get_data()).get("thread_id")
@@ -146,7 +148,6 @@ async def reply_send(message: Message, db: AsyncSession, user: User, state: FSMC
     except chat.ChatError as e:
         await message.answer(html.escape(str(e)))
         return
-    thread.unread_staff = 0
     if thread.assigned_to is None:
         thread.assigned_to = user.id
     if thread.status == ChatStatus.CLOSED:

@@ -9,6 +9,7 @@ from app.services.catalog_sync import sync_snapshot
 from app.services.pricing import reference_prices, assign_prices
 from app.services.invoice import amount_words, invoice_data
 from types import SimpleNamespace
+from unittest.mock import patch
 from datetime import datetime
 
 class AsyncAdapter:
@@ -40,13 +41,14 @@ class PriceCycle(unittest.IsolatedAsyncioTestCase):
     async def test_cost_import_recalculates_floor_without_overwriting_moba(self):
         self.product.onec_id='guid-1';assign_prices(self.mp,self.product,reference_prices(1000))
         xml='''<КоммерческаяИнформация><ПакетПредложений><ТипыЦен><ТипЦены><Ид>sale</Ид><Наименование>Розница</Наименование></ТипЦены><ТипЦены><Ид>cost</Ид><Наименование>Закупочная</Наименование></ТипЦены></ТипыЦен><Предложения><Предложение><Ид>guid-1</Ид><Цены><Цена><ИдТипаЦены>sale</ИдТипаЦены><ЦенаЗаЕдиницу>5</ЦенаЗаЕдиницу></Цена><Цена><ИдТипаЦены>cost</ИдТипаЦены><ЦенаЗаЕдиницу>800.01</ЦенаЗаЕдиницу></Цена></Цены></Предложение></Предложения></ПакетПредложений></КоммерческаяИнформация>'''.encode()
-        await onec_exchange.import_offers(self.adapter,xml)
+        with patch.object(onec_exchange.settings, 'MOBA_AUTO_PRICING_ENABLED', True):
+            await onec_exchange.import_offers(self.adapter,xml)
         self.assertEqual(self.product.purchase_price,Decimal('800.01'))
         self.assertEqual(self.mp.price,1000)
         self.assertEqual(self.mp.our_base,1200)
-        self.assertEqual(self.mp.our_super_opt,921)
+        self.assertEqual(self.mp.our_super_opt,930)
         feed=await onec_exchange.price_feed(self.adapter)
-        self.assertEqual(feed['items'][0]['super_wholesale'],921)
+        self.assertEqual(feed['items'][0]['super_wholesale'],930)
         self.assertEqual(self.db.scalar(select(Stock.quantity)),8)
     async def test_unknown_price_type_is_never_treated_as_retail(self):
         self.product.onec_id='guid-1';assign_prices(self.mp,self.product,reference_prices(1000))
@@ -57,8 +59,8 @@ class PriceCycle(unittest.IsolatedAsyncioTestCase):
     async def test_moba_sync_updates_own_sku_not_supplier_article(self):
         snapshot={'complete':True,'products':[{'article':'MOBA-1','name':'Дисплей Xiaomi','price':1500,'discountPrice':1000,'link':'/catalog/test/'}]}
         sync_snapshot(self.db,snapshot,apply=True);self.db.flush()
-        self.assertEqual(self.mp.our_opt,1500)
-        self.assertEqual(self.mp.our_base,1800)
+        self.assertEqual(self.mp.our_opt,1000)  # опт Moba — цена по программе лояльности
+        self.assertEqual(self.mp.our_base,1200)
         self.assertEqual(self.db.scalar(select(func.count(MobaPrice.id))),1)
         self.assertEqual(self.db.scalar(select(Stock.quantity)),8)
         with self.assertRaises(ValueError):sync_snapshot(self.db,{'complete':False,'products':snapshot['products']},apply=True)
@@ -67,13 +69,25 @@ class PriceCycle(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             await onec_exchange._find_product(self.adapter,'other-guid',self.product.sku)
 
-    async def test_removed_cost_revokes_old_estimated_super_price(self):
+    async def test_removed_cost_keeps_existing_private_super_price(self):
         assign_prices(self.mp,self.product,reference_prices(1000,purchase_price=800))
         self.mp.link=self.mp.url=None
         self.product.purchase_price=None
-        sync_snapshot(self.db,{'complete':True,'products':[{'article':'OTHER','name':'Другой товар','price':100}]},apply=True)
-        self.assertIsNone(self.mp.our_super_opt)
-        self.assertIsNone(self.product.price_super_opt)
+        sync_snapshot(self.db,{'complete':True,'products':[{'article':'OTHER','name':'Другой товар','price':100}]},apply=True,policies={})
+        self.assertEqual(self.mp.our_super_opt, 920)
+        self.assertEqual(self.product.price_super_opt, 920)
+
+    async def test_commerceml_cannot_overwrite_verified_availability_in_1c_source_mode(self):
+        from unittest.mock import patch
+        self.product.onec_id='goods'
+        city_id=self.db.scalar(select(City.id))
+        xml='<Root><Предложение><Ид>goods</Ид><Количество>100</Количество></Предложение></Root>'.encode()
+        with patch.object(onec_exchange.settings,'ONEC_SOURCE_ONLY',True), \
+             patch.object(onec_exchange.settings,'ONEC_IMPORT_STOCKS',True), \
+             patch.object(onec_exchange.settings,'ONEC_DEFAULT_CITY_ID',city_id):
+            result=await onec_exchange.import_offers(self.adapter,xml)
+        self.assertEqual(result.stocks,0)
+        self.assertEqual(self.db.scalar(select(Stock.quantity)),8)
 
 class InvoiceTest(unittest.TestCase):
     def test_russian_amount_and_sum_validation(self):

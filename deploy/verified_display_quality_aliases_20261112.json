@@ -1,0 +1,668 @@
+{
+  "version": 1,
+  "checked_at": "2026-11-12T09:33:50.308696+00:00",
+  "source_1c_count": 7138,
+  "matched_hints": 66,
+  "hints": [
+    {
+      "sku": "00-00001362",
+      "onec_code": "00-00001362",
+      "onec_id": "0b2e5153-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Infinix Hot 12 Pro (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000020761",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00001373",
+      "onec_code": "00-00001373",
+      "onec_id": "0b2e515e-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Infinix Hot 20i (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000022208",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00001424",
+      "onec_code": "00-00001424",
+      "onec_id": "0b2e5191-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Infinix Note 12 2023 (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000030906",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00001431",
+      "onec_code": "00-00001431",
+      "onec_id": "0b2e5198-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Infinix Note 30 4G (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000017228",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00001458",
+      "onec_code": "00-00001458",
+      "onec_id": "0b2e51b3-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Infinix Smart 6 (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000034638",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00001462",
+      "onec_code": "00-00001462",
+      "onec_id": "0b2e51b7-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Infinix Smart 6 HD (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000008189",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00001466",
+      "onec_code": "00-00001466",
+      "onec_id": "0b2e51bb-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Infinix Smart 6 Plus (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000034645",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00001470",
+      "onec_code": "00-00001470",
+      "onec_id": "161d5817-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Infinix Smart 7 (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000035734",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00001474",
+      "onec_code": "00-00001474",
+      "onec_id": "161d581b-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Infinix Smart 7 HD (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000035741",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00001504",
+      "onec_code": "00-00001504",
+      "onec_id": "161d5839-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPad 10.2 2021",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000005324",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "2000000000619",
+      "onec_code": "00-00001505",
+      "onec_id": "161d583a-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 11 (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000000619",
+      "legacy_quality": "in-cell HD"
+    },
+    {
+      "sku": "2000000013275",
+      "onec_code": "00-00001512",
+      "onec_id": "161d5841-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 11 Pro (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000013275",
+      "legacy_quality": "in-cell HD"
+    },
+    {
+      "sku": "2000000013282",
+      "onec_code": "00-00001520",
+      "onec_id": "161d5849-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 11 Pro Max (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000013282",
+      "legacy_quality": "in-cell HD"
+    },
+    {
+      "sku": "2000000040790",
+      "onec_code": "00-00001529",
+      "onec_id": "161d5852-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 12 mini (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000040790",
+      "legacy_quality": "in-cell HD"
+    },
+    {
+      "sku": "2000000025476",
+      "onec_code": "00-00001538",
+      "onec_id": "161d585b-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 12 Pro Max (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000025476",
+      "legacy_quality": "in-cell HD"
+    },
+    {
+      "sku": "2000000013299",
+      "onec_code": "00-00001551",
+      "onec_id": "161d5868-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 12/12 Pro (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000013299",
+      "legacy_quality": "in-cell HD"
+    },
+    {
+      "sku": "2000000014272",
+      "onec_code": "00-00001564",
+      "onec_id": "161d5875-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 13 (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000014272",
+      "legacy_quality": "in-cell HD"
+    },
+    {
+      "sku": "2000000051628",
+      "onec_code": "00-00001575",
+      "onec_id": "161d5880-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 13 mini (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000051628",
+      "legacy_quality": "in-cell HD"
+    },
+    {
+      "sku": "2000000051635",
+      "onec_code": "00-00001581",
+      "onec_id": "161d5886-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 13 Pro (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000051635",
+      "legacy_quality": "in-cell HD"
+    },
+    {
+      "sku": "2000000051642",
+      "onec_code": "00-00001591",
+      "onec_id": "161d5890-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 13 Pro Max (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000051642",
+      "legacy_quality": "in-cell HD"
+    },
+    {
+      "sku": "2000000025735",
+      "onec_code": "00-00001603",
+      "onec_id": "2126974a-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 14 (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000025735",
+      "legacy_quality": "in-cell HD"
+    },
+    {
+      "sku": "2000000051659",
+      "onec_code": "00-00001619",
+      "onec_id": "2126975a-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 14 Pro (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000051659",
+      "legacy_quality": "in-cell HD"
+    },
+    {
+      "sku": "2000000051666",
+      "onec_code": "00-00001629",
+      "onec_id": "21269764-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 14 Pro Max (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000051666",
+      "legacy_quality": "in-cell HD"
+    },
+    {
+      "sku": "2000000051673",
+      "onec_code": "00-00001641",
+      "onec_id": "21269770-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 15 (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000051673",
+      "legacy_quality": "in-cell HD"
+    },
+    {
+      "sku": "2000000051680",
+      "onec_code": "00-00001652",
+      "onec_id": "2126977b-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 15 Pro (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000051680",
+      "legacy_quality": "in-cell HD"
+    },
+    {
+      "sku": "2000000051697",
+      "onec_code": "00-00001663",
+      "onec_id": "21269786-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 15 Pro Max (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000051697",
+      "legacy_quality": "in-cell HD"
+    },
+    {
+      "sku": "2000000012827",
+      "onec_code": "00-00001754",
+      "onec_id": "2c454e37-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone X (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000012827",
+      "legacy_quality": "in-cell HD"
+    },
+    {
+      "sku": "2000000012803",
+      "onec_code": "00-00001762",
+      "onec_id": "2c454e3f-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone XR (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000012803",
+      "legacy_quality": "in-cell HD"
+    },
+    {
+      "sku": "2000000009919",
+      "onec_code": "00-00001769",
+      "onec_id": "2c454e46-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone XS (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000009919",
+      "legacy_quality": "in-cell HD"
+    },
+    {
+      "sku": "2000000008691",
+      "onec_code": "00-00001779",
+      "onec_id": "2c454e50-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone XS Max (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000008691",
+      "legacy_quality": "in-cell HD"
+    },
+    {
+      "sku": "00-00001787",
+      "onec_code": "00-00001787",
+      "onec_id": "2c454e58-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Itel P33 Plus (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000010120",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00001805",
+      "onec_code": "00-00001805",
+      "onec_id": "2c454e6a-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для OPPO A3s/A5 (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000035062",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00001977",
+      "onec_code": "00-00001977",
+      "onec_id": "371ee0b0-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Realme C31 (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000035031",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00001982",
+      "onec_code": "00-00001982",
+      "onec_id": "425c93b5-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Realme C33 (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000031620",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002082",
+      "onec_code": "00-00002082",
+      "onec_id": "425c9419-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Samsung A015F/M015F (A01/M01) узкий коннектор (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000007861",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002084",
+      "onec_code": "00-00002084",
+      "onec_id": "425c941b-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Samsung A015F/M015F (A01/M01) широкий коннектор (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000020327",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002132",
+      "onec_code": "00-00002132",
+      "onec_id": "4d97e700-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Samsung A105F/M105F (A10/M10) (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000001487",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002151",
+      "onec_code": "00-00002151",
+      "onec_id": "4d97e713-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Samsung A135F/M236/M336 (A13/M23 5G/M33 5G) (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000009865",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002177",
+      "onec_code": "00-00002177",
+      "onec_id": "4d97e72d-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Samsung A202F (A20e) (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000014135",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002180",
+      "onec_code": "00-00002180",
+      "onec_id": "4d97e730-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Samsung A207F (A20s) (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000027432",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002313",
+      "onec_code": "00-00002313",
+      "onec_id": "58c02527-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Samsung G570F (J5 Prime) (Золотой)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000001302",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002314",
+      "onec_code": "00-00002314",
+      "onec_id": "58c02528-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Samsung G570F (J5 Prime) (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000001319",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002338",
+      "onec_code": "00-00002338",
+      "onec_id": "58c02540-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Samsung J260F (J2 Core 2018) (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000012933",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002359",
+      "onec_code": "00-00002359",
+      "onec_id": "58c02555-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Samsung M127F (M12) (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000000558",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002413",
+      "onec_code": "00-00002413",
+      "onec_id": "63d2ef31-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Samsung T580/T585 (Tab A 10.1\") (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000036380",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002446",
+      "onec_code": "00-00002446",
+      "onec_id": "63d2ef52-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Sony Xperia C4 (E5303/E5306/E5333) (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000017105",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002447",
+      "onec_code": "00-00002447",
+      "onec_id": "63d2ef53-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Sugar Swarovski (Белый)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000008301",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002453",
+      "onec_code": "00-00002453",
+      "onec_id": "63d2ef59-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Tecno Camon 12 Air (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000027845",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002464",
+      "onec_code": "00-00002464",
+      "onec_id": "63d2ef64-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Tecno Camon 19 Neo (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000030852",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002493",
+      "onec_code": "00-00002493",
+      "onec_id": "63d2ef81-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Tecno Pova 2/ Pova 3 (LE7n/LF7n) (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000011011",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002623",
+      "onec_code": "00-00002623",
+      "onec_id": "7a7ba4c1-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Vivo Y21 2021/Y21s (V2111) (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000008158",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002819",
+      "onec_code": "00-00002819",
+      "onec_id": "85933386-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Xiaomi Redmi 6/Redmi 6A (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000001081",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002971",
+      "onec_code": "00-00002971",
+      "onec_id": "90e65bb3-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для Xiaomi Redmi Note 9/Redmi 10X (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000025247",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002993",
+      "onec_code": "00-00002993",
+      "onec_id": "90e65bc9-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей для iPad Air 2 (A1566/A1565) (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000036410",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002995",
+      "onec_code": "00-00002995",
+      "onec_id": "90e65bcb-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей для iPad Mini 2/Mini 3",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000013039",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002996",
+      "onec_code": "00-00002996",
+      "onec_id": "90e65bcc-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей для iPad Pro 11 2018/2020 (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000013022",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00002997",
+      "onec_code": "00-00002997",
+      "onec_id": "90e65bcd-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей для iPad Pro 12.9 2018/2020 (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000027104",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00003011",
+      "onec_code": "00-00003011",
+      "onec_id": "9c28d4a8-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплейный модуль для Blackview BV4900/BV4900 Pro/BV4900S (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000017167",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00003012",
+      "onec_code": "00-00003012",
+      "onec_id": "9c28d4a9-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплейный модуль для Blackview BV6600/BV6600E (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000035925",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00003013",
+      "onec_code": "00-00003013",
+      "onec_id": "9c28d4aa-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплейный модуль для Blackview BV7100 (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000016955",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00003014",
+      "onec_code": "00-00003014",
+      "onec_id": "9c28d4ab-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплейный модуль для Blackview BV8800 (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000017150",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00003078",
+      "onec_code": "00-00003078",
+      "onec_id": "9c28d50f-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплейный модуль для Huawei Honor 9S/Y5p (DUA-LX9/DRA-LX9) (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000008455",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00003127",
+      "onec_code": "00-00003127",
+      "onec_id": "9c28d540-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплейный модуль для Huawei MatePad T10 9.7\" (AGR-L09/W09) (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000003474",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00003146",
+      "onec_code": "00-00003146",
+      "onec_id": "a76b4f25-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплейный модуль для Huawei Nova 2i/Mate 10 Lite (RNE-L21/L01)  (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000024875",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00003176",
+      "onec_code": "00-00003176",
+      "onec_id": "a76b4f43-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплейный модуль для Huawei P Smart/Enjoy 7S (FIG-LX1) (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000000916",
+      "legacy_quality": "in-cell"
+    },
+    {
+      "sku": "00-00003178",
+      "onec_code": "00-00003178",
+      "onec_id": "a76b4f45-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплейный модуль для Huawei P20 Lite/Nova 3E (ANE-LX1) (Черный)",
+      "technology": "InCell",
+      "source": "unique_exact_1c_and_legacy_display_name",
+      "legacy_sku": "2000000000947",
+      "legacy_quality": "in-cell"
+    }
+  ]
+}

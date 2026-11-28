@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "batch_id": "moba-verified-12-new-prices-20261112",
+  "source_snapshot_at": "2026-11-11T08:16:53.039772+00:00",
+  "validated_live_1c_price_types": [
+    "ОПТ",
+    "Розница"
+  ],
+  "goods": [
+    {
+      "sku": "00-00000255",
+      "guid": "a6d4ccca-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Huawei HB356687ECW ( Nova 2 Plus/Honor 7X/Nova 2i/3i/P30 Lite/Honor 20S ) - Премиум",
+      "moba_article": "BTT-HUW-HB356687ECW-OR",
+      "moba_name": "Аккумулятор для Huawei Nova 2 Plus/2i/2s/3i/P30 Lite/Honor 20S/7X/Mate 10 Lite (HB356687ECW) - Battery Collection (Премиум)",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-huawei-nova-2-plus-2i-2s-3i-p30-lite-honor-20s-7x-mate-10-lite-hb356687ecw-battery/",
+      "moba_discountPrice": "390",
+      "retail": "470"
+    },
+    {
+      "sku": "00-00000482",
+      "guid": "bc7e658c-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Realme BLP729 - Премиум",
+      "moba_article": "BTT-REAL-BLP729-OR",
+      "moba_name": "Аккумулятор для Realme 5/C3/C11/C21/C11 2021/C21Y/Narzo 50i (BLP729) - Battery Collection (Премиум)",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-realme-5-c3-c11-c21-c11-2021-c21y-narzo-50i-blp729-battery-collection-premium/",
+      "moba_discountPrice": "570",
+      "retail": "690"
+    },
+    {
+      "sku": "00-00000550",
+      "guid": "bc7e65d0-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Samsung EB-BA166ABY (A165F A16 4G/A166B A16 5G/A175F A17 4G/A266B A26 5G) - Премиум",
+      "moba_article": "BTT-SSG-EBBA166ABY-OR",
+      "moba_name": "Аккумулятор для Samsung Galaxy A16 4G (A165F)/A16 5G (A166B)/A17 4G (A175F)/A26 5G (A266B) (EB-BA166ABY) - Battery Collection (Премиум)",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-samsung-galaxy-a16-4g-a165f-a16-5g-a166b-a17-4g-a175f-a26-5g-a266b-eb-ba166aby-bat/",
+      "moba_discountPrice": "590",
+      "retail": "710"
+    },
+    {
+      "sku": "00-00000553",
+      "guid": "bc7e65d3-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Samsung EB-BA217ABY (A217F A21s/A022G A02/A127F A12 Nacho) - Премиум",
+      "moba_article": "BTT-SSG-EBBA217ABY-OR",
+      "moba_name": "Аккумулятор для Samsung Galaxy A21s (A217F)/A02 (A022G)/A12 (A125G)/A12 Nacho (A127F)/A13 (A135F/A137F)/A04s (A047F) (EB-BA217ABY) - Battery Collection (Премиум)",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-samsung-galaxy-a21s-a217f-a02-a022g-a12-a125g-a12-4c8586403b8611ec99a8000c294520cf/",
+      "moba_discountPrice": "540",
+      "retail": "650"
+    },
+    {
+      "sku": "00-00000565",
+      "guid": "bc7e65df-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Samsung EB-BA546ABY (A256E A25 5G/A346 A34 5G/A356 A35 5G/A546 A54 5G) - Премиум",
+      "moba_article": "BTT-SSG-EBBA546ABY-OR",
+      "moba_name": "Аккумулятор для Samsung Galaxy A34 5G (A346B)/A35 5G (A356E)/A54 5G (A546E)/A25 5G (A256E) (EB-BA546ABY) - Battery Collection (Премиум)",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-samsung-galaxy-a34-5g-a346b-a35-5g-a356e-a54-5g-a546e-a25-5g-a256e-eb-ba546aby-bat/",
+      "moba_discountPrice": "520",
+      "retail": "630"
+    },
+    {
+      "sku": "00-00000587",
+      "guid": "c7428153-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Samsung EB-BS936ABY (S936B S25+/S731B S25 FE) - Премиум",
+      "moba_article": "BTT-SSG-EBBS936ABY-OR",
+      "moba_name": "Аккумулятор для Samsung Galaxy S25+/S25 FE (S936B/S731B) (EB-BS936ABY) - Battery Collection (Премиум)",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-samsung-galaxy-s25-s25-fe-s936b-s731b-eb-bs936aby-0581a3096f6d11f1b33400155d59fe46/",
+      "moba_discountPrice": "590",
+      "retail": "710"
+    },
+    {
+      "sku": "00-00000708",
+      "guid": "d21e7520-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Samsung Galaxy S8 (EB-BG950ABE) (G950F) - Премиум",
+      "moba_article": "BTT-SSG-EB-BG950ABE-OR",
+      "moba_name": "Аккумулятор для Samsung Galaxy S8 (G950F/G950FD) (EB-BG950ABE) - Battery Collection (Премиум)",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-samsung-galaxy-s8-g950f-eb-bg950abe-battery-collection-premium/",
+      "moba_discountPrice": "580",
+      "retail": "700"
+    },
+    {
+      "sku": "00-00000736",
+      "guid": "d21e753c-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Samsung M30s/M31/M12/M21 (EB-BM207ABY) (M307F/M315F/M127F/M215F) - Премиум",
+      "moba_article": "BTT-SSG-EBBM207ABY-OR",
+      "moba_name": "Аккумулятор для Samsung Galaxy M30s (M307F)/M31 (M315F)/M12 (M127F)/M21 (M215F) (EB-BM207ABY) - Battery Collection (Премиум)",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-samsung-galaxy-m30s-m307f-m31-m315f-m12-m127f-m21-m215f-eb-bm207aby-battery-collec/",
+      "moba_discountPrice": "640",
+      "retail": "770"
+    },
+    {
+      "sku": "00-00000884",
+      "guid": "dd4b7734-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Xiaomi BM5T (13T/Note 13 Pro 4G/14S/Poco M6 Pro 4G/X6 Pro 5G/14T) - Премиум",
+      "moba_article": "BTT-XMI-BM5T-OR",
+      "moba_name": "Аккумулятор для Xiaomi 13T/Note 13 Pro 4G/14S/Poco M6 Pro 4G/X6 Pro 5G/14T (BM5T) - Battery Collection (Премиум)",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-xiaomi-13t-note-13-pro-4g-14s-poco-m6-pro-4g-x6-pro-5g-14t-bm5t-battery-collection/",
+      "moba_discountPrice": "820",
+      "retail": "990"
+    },
+    {
+      "sku": "00-00000932",
+      "guid": "dd4b7764-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Xiaomi BN5A (Redmi 10, Redmi Note 10T, Poco M3 Pro 5G) - Премиум",
+      "moba_article": "BTT-XMI-BN5A-OR",
+      "moba_name": "Аккумулятор для Xiaomi Poco M3 Pro 5G/Redmi Note 10T/10 5G/Redmi 10/10 2022 (BN5A) - Battery Collection (Премиум)",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-xiaomi-poco-m3-pro-5g-redmi-note-10t-10-5g-redmi-10-10-2022-bn5a-battery-collectio/",
+      "moba_discountPrice": "530",
+      "retail": "640"
+    },
+    {
+      "sku": "00-00000940",
+      "guid": "dd4b776c-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Xiaomi BN5E (Poco X4 Pro 5G/Redmi Note 11 Pro 4G/5G) - Премиум",
+      "moba_article": "BTT-XMI-BN5E-OR",
+      "moba_name": "Аккумулятор для Xiaomi Poco X4 Pro 5G/Redmi Note 11 Pro 4G/5G/12 Pro 4G (BN5E) - Battery Collection (Премиум)",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-xiaomi-poco-x4-pro-5g-redmi-note-11-pro-4g-5g-12-pro-4g-bn5e-battery-collection-pr/",
+      "moba_discountPrice": "740",
+      "retail": "890"
+    },
+    {
+      "sku": "00-00000960",
+      "guid": "e8ce50c6-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Xiaomi BN5X (Redmi 14C/Poco C75) - Премиум",
+      "moba_article": "BTT-XMI-BN5X-OR",
+      "moba_name": "Аккумулятор для Xiaomi Redmi 14C/A3 Pro/Poco C75 (BN5X) - Battery Collection (Премиум)",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-xiaomi-redmi-14c-poco-c75-bn5x-battery-collection-premium/",
+      "moba_discountPrice": "590",
+      "retail": "710"
+    }
+  ]
+}

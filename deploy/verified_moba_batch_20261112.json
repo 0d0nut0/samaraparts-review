@@ -1,0 +1,227 @@
+{
+  "batch_id": "moba-live-1c-document-00-00000059-20261112",
+  "source_snapshot_at": "2026-11-11T08:16:53.039772+00:00",
+  "onec_document": "00-00000059",
+  "goods": [
+    {
+      "sku": "00-00000048",
+      "onec_id": "c26feea8-d6e6-11f1-a2af-00155d01c829",
+      "before_opt": "1640",
+      "before_retail": "1968.0",
+      "opt": "1360",
+      "retail": "1640",
+      "moba_article": "BTT-PMIPRM120-VRF",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-iphone-12-pro-max-battery-collection-s-verifikatsiey/",
+      "moba_name": "Аккумулятор для iPhone 12 Pro Max - Battery Collection с верификацией"
+    },
+    {
+      "sku": "00-00000080",
+      "onec_id": "9c7734a6-d6e9-11f1-a2af-00155d01c829",
+      "before_opt": "1860",
+      "before_retail": "2232.0",
+      "opt": "1550",
+      "retail": "1860",
+      "moba_article": "BTT-PMIPRM130-VRF",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-iphone-13-pro-max-battery-collection-s-verifikatsiey/",
+      "moba_name": "Аккумулятор для iPhone 13 Pro Max - Battery Collection с верификацией"
+    },
+    {
+      "sku": "00-00000123",
+      "onec_id": "9c7734d1-d6e9-11f1-a2af-00155d01c829",
+      "before_opt": "1430",
+      "before_retail": "1716.0",
+      "opt": "1190",
+      "retail": "1430",
+      "moba_article": "BTT-PMI-15-PR-VRF",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-iphone-15-pro-battery-collection-s-verifikatsiey/",
+      "moba_name": "Аккумулятор для iPhone 15 Pro - Battery Collection с верификацией"
+    },
+    {
+      "sku": "00-00000130",
+      "onec_id": "9c7734d8-d6e9-11f1-a2af-00155d01c829",
+      "before_opt": "1640",
+      "before_retail": "1968.0",
+      "opt": "1360",
+      "retail": "1640",
+      "moba_article": "BTT-PMI-15-PR-MAX-VRF",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-iphone-15-pro-max-battery-collection-s-verifikatsiey/",
+      "moba_name": "Аккумулятор для iPhone 15 Pro Max - Battery Collection с верификацией"
+    },
+    {
+      "sku": "00-00000584",
+      "onec_id": "c7428150-d6e9-11f1-a2af-00155d01c829",
+      "before_opt": "710",
+      "before_retail": "852.0",
+      "opt": "590",
+      "retail": "710",
+      "moba_article": "BTT-SSG-EBBS711ABY",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-samsung-galaxy-s23-fe-s711b-eb-bs711aby/",
+      "moba_name": "Аккумулятор для Samsung Galaxy S23 FE (S711B) (EB-BS711ABY)"
+    },
+    {
+      "sku": "00-00000585",
+      "onec_id": "c7428151-d6e9-11f1-a2af-00155d01c829",
+      "before_opt": "710",
+      "before_retail": "852.0",
+      "opt": "490",
+      "retail": "590",
+      "moba_article": "BTT-SSG-EBBS711ABY-OR",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-samsung-galaxy-s23-fe-s711b-eb-bs711aby-battery-collection-premium/",
+      "moba_name": "Аккумулятор для Samsung Galaxy S23 FE (S711B) (EB-BS711ABY) - Battery Collection (Премиум)"
+    },
+    {
+      "sku": "00-00000586",
+      "onec_id": "c7428152-d6e9-11f1-a2af-00155d01c829",
+      "before_opt": "660",
+      "before_retail": "792.0",
+      "opt": "560",
+      "retail": "680",
+      "moba_article": "BTT-SSG-EBBS931ABY-OR",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-samsung-galaxy-s25-s931b-eb-bs931aby-battery-collection-premium/",
+      "moba_name": "Аккумулятор для Samsung Galaxy S25 (S931B) (EB-BS931ABY) - Battery Collection (Премиум)"
+    },
+    {
+      "sku": "00-00000589",
+      "onec_id": "c7428155-d6e9-11f1-a2af-00155d01c829",
+      "before_opt": "880",
+      "before_retail": "1056.0",
+      "opt": "730",
+      "retail": "880",
+      "moba_article": "BTT-SSG-EB-BT530FBE",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-samsung-galaxy-tab-4-10-1-wi-fi-t530-tab-4-10-1-3g-t531-tab-4-10-1-lte-t535-eb-bt5/",
+      "moba_name": "Аккумулятор для Samsung Galaxy Tab 4 10.1\" Wi-Fi (T530)/Tab 4 10.1\" 3G (T531)/Tab 4 10.1\" LTE (T535) (EB-BT530FBE)"
+    },
+    {
+      "sku": "00-00000595",
+      "onec_id": "c742815b-d6e9-11f1-a2af-00155d01c829",
+      "before_opt": "900",
+      "before_retail": "1080.0",
+      "opt": "750",
+      "retail": "900",
+      "moba_article": "BTT-SSG-EB-BT800FBE",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-samsung-galaxy-tab-s-10-5-wi-fi-t800-tab-s-10-5-3g-t801-tab-s-10-5-lte-t805-eb-bt8/",
+      "moba_name": "Аккумулятор для Samsung Galaxy Tab S 10.5\" Wi-Fi (T800)/Tab S 10.5\" 3G (T801)/Tab S 10.5\" LTE (T805) (EB-BT800FBE)"
+    },
+    {
+      "sku": "00-00000688",
+      "onec_id": "c74281b8-d6e9-11f1-a2af-00155d01c829",
+      "before_opt": "490",
+      "before_retail": "590.0",
+      "opt": "590",
+      "retail": "710",
+      "moba_article": "BTT-SSG-EBBS918ABY-OR",
+      "moba_url": "https://moba.ru/catalog/akkumulyatory-dlya-mobilnykh-ustroystv/akkumulyator-dlya-samsung-galaxy-s23-ultra-s918b-eb-bs918aby-battery-collection-premium/",
+      "moba_name": "Аккумулятор для Samsung Galaxy S23 Ultra (S918B) (EB-BS918ABY) - Battery Collection (Премиум)"
+    },
+    {
+      "sku": "00-00001356",
+      "onec_id": "0b2e514d-d6ea-11f1-a2af-00155d01c829",
+      "before_opt": "900",
+      "before_retail": "1080.0",
+      "opt": "750",
+      "retail": "900",
+      "moba_article": "LCD-INX-HOT-11S-CP-B-OR",
+      "moba_url": "https://moba.ru/catalog/displei/displey-dlya-infinix-hot-11s-x6812b-v-sbore-s-tachskrinom-chernyy-or/",
+      "moba_name": "Дисплей для Infinix Hot 11S (X6812B) в сборе с тачскрином Черный - OR (HD+, 300 Кд/м², 90 Гц)"
+    },
+    {
+      "sku": "00-00001360",
+      "onec_id": "0b2e5151-d6ea-11f1-a2af-00155d01c829",
+      "before_opt": "810",
+      "before_retail": "972.0",
+      "opt": "690",
+      "retail": "830",
+      "moba_article": "LCD-INX-HOT-12-PLY-CP-B-OR",
+      "moba_url": "https://moba.ru/catalog/displei/displey-dlya-infinix-hot-12-play-20-play-x6816d-x6825-v-sbore-s-tachskrinom-chernyy-or-hd-300-kd-m-9/",
+      "moba_name": "Дисплей для Infinix Hot 12 Play/20 Play (X6816D/X6825) в сборе с тачскрином Черный - OR (HD+, 300 Кд/м², 90 Гц)"
+    },
+    {
+      "sku": "00-00001363",
+      "onec_id": "0b2e5154-d6ea-11f1-a2af-00155d01c829",
+      "before_opt": "770",
+      "before_retail": "924.0",
+      "opt": "640",
+      "retail": "770",
+      "moba_article": "LCD-INX-HOT-12-PR-CP-B-OR",
+      "moba_url": "https://moba.ru/catalog/displei/displey-dlya-infinix-hot-12-pro-x668c-v-sbore-s-tachskrinom-chernyy-or/",
+      "moba_name": "Дисплей для Infinix Hot 12 Pro (X668C) в сборе с тачскрином Черный - OR (HD+, 300 Кд/м², 90 Гц)"
+    },
+    {
+      "sku": "00-00001366",
+      "onec_id": "0b2e5157-d6ea-11f1-a2af-00155d01c829",
+      "before_opt": "820",
+      "before_retail": "984.0",
+      "opt": "680",
+      "retail": "820",
+      "moba_article": "LCD-INX-HOT-12I-CP-B-OR",
+      "moba_url": "https://moba.ru/catalog/displei/displey-dlya-infinix-hot-12i-x665b-v-sbore-s-tachskrinom-chernyy-or/",
+      "moba_name": "Дисплей для Infinix Hot 12i (X665B) в сборе с тачскрином Черный - OR (HD+, 300 Кд/м², 60 Гц)"
+    },
+    {
+      "sku": "00-00001374",
+      "onec_id": "0b2e515f-d6ea-11f1-a2af-00155d01c829",
+      "before_opt": "770",
+      "before_retail": "924.0",
+      "opt": "640",
+      "retail": "770",
+      "moba_article": "LCD-INX-HOT-20I-CP-B-OR",
+      "moba_url": "https://moba.ru/catalog/displei/displey-dlya-infinix-hot-20i-x665e-v-sbore-s-tachskrinom-chernyy-or/",
+      "moba_name": "Дисплей для Infinix Hot 20i (X665E) в сборе с тачскрином Черный - OR (HD+, 300 Кд/м², 60 Гц)"
+    },
+    {
+      "sku": "00-00001386",
+      "onec_id": "0b2e516b-d6ea-11f1-a2af-00155d01c829",
+      "before_opt": "830",
+      "before_retail": "996.0",
+      "opt": "690",
+      "retail": "830",
+      "moba_article": "LCD-INX-HOT-30-PLY-CP-B-OR",
+      "moba_url": "https://moba.ru/catalog/displei/displey-dlya-infinix-hot-30-play-x6835b-v-sbore-s-tachskrinom-chernyy-or/",
+      "moba_name": "Дисплей для Infinix Hot 30 Play (X6835B) в сборе с тачскрином Черный - OR (HD+, 300 Кд/м², 90 Гц)"
+    },
+    {
+      "sku": "00-00001409",
+      "onec_id": "0b2e5182-d6ea-11f1-a2af-00155d01c829",
+      "before_opt": "890",
+      "before_retail": "1068.0",
+      "opt": "740",
+      "retail": "890",
+      "moba_article": "LCD-INX-HOT-50I-CP-B-OR",
+      "moba_url": "https://moba.ru/catalog/displei/displey-dlya-infinix-hot-50i-x6531-v-sbore-s-tachskrinom-chernyy-or/",
+      "moba_name": "Дисплей для Infinix Hot 50i (X6531) в сборе с тачскрином Черный - OR (HD+, 300 Кд/м², 120 Гц)"
+    },
+    {
+      "sku": "00-00001459",
+      "onec_id": "0b2e51b4-d6ea-11f1-a2af-00155d01c829",
+      "before_opt": "830",
+      "before_retail": "996.0",
+      "opt": "690",
+      "retail": "830",
+      "moba_article": "LCD-INX-SMT-6-CP-B-OR",
+      "moba_url": "https://moba.ru/catalog/displei/displey-dlya-infinix-smart-6-x6511-v-sbore-s-tachskrinom-chernyy-or/",
+      "moba_name": "Дисплей для Infinix Smart 6 (X6511) в сборе с тачскрином Черный - OR (HD+, 300 Кд/м², 60 Гц)"
+    },
+    {
+      "sku": "00-00001463",
+      "onec_id": "0b2e51b8-d6ea-11f1-a2af-00155d01c829",
+      "before_opt": "830",
+      "before_retail": "996.0",
+      "opt": "640",
+      "retail": "770",
+      "moba_article": "LCD-INX-SMT-6-HD-CP-B-OR",
+      "moba_url": "https://moba.ru/catalog/displei/displey-dlya-infinix-smart-6-hd-x6512-v-sbore-s-tachskrinom-chernyy-or/",
+      "moba_name": "Дисплей для Infinix Smart 6 HD (X6512) в сборе с тачскрином Черный - OR (HD+, 300 Кд/м², 60 Гц)"
+    },
+    {
+      "sku": "00-00001479",
+      "onec_id": "161d5820-d6ea-11f1-a2af-00155d01c829",
+      "before_opt": "830",
+      "before_retail": "996.0",
+      "opt": "690",
+      "retail": "830",
+      "moba_article": "LCD-INX-SMT-7-PLS-CP-B-OR",
+      "moba_url": "https://moba.ru/catalog/displei/displey-dlya-infinix-smart-7-plus-x6517-v-sbore-s-tachskrinom-chernyy-or-hd-300-kd-m-60-gts/",
+      "moba_name": "Дисплей для Infinix Smart 7 Plus (X6517) в сборе с тачскрином Черный - OR (HD+, 300 Кд/м², 60 Гц)"
+    }
+  ]
+}

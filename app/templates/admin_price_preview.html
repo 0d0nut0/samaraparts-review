@@ -1,0 +1,23 @@
+{% extends "admin_base.html" %}
+{% import "admin_macros.html" as m with context %}
+{% block title %}Проверка ручных цен{% endblock %}
+{% block admin_content %}
+<h1 class="adm-h1 mb-3">Проверка изменений цен</h1>
+<p class="mb-2 font-bold">{{ product.name }} · {{ product.sku }}</p>
+<p class="adm-muted mb-5">Пока ничего не сохранено. {% if source_only %}После подтверждения цены сначала запишутся и проверятся в 1С, затем появятся на сайте.{% else %}Сейчас включён режим без записи цен в 1С: после подтверждения они изменятся только на сайте. Для двусторонней синхронизации нужен настроенный режим ONEC_SOURCE_ONLY.{% endif %} Количества, закупка и заказы не меняются.</p>
+<div class="adm-card p-5 mb-5 overflow-x-auto">
+<table class="w-full"><thead><tr><th class="adm-th">Тариф</th><th class="adm-th">Сейчас</th><th class="adm-th">После записи</th><th class="adm-th">Покупателю после записи</th></tr></thead><tbody>
+{% for label, field in [('Розница','price_base'),('ОПТ','price_opt'),('СуперОПТ','price_super_opt')] %}
+<tr><td class="adm-td">{{ label }}</td><td class="adm-td">{{ m.money(product|attr(field)) if product|attr(field) is not none else 'Цена по запросу' }}</td><td class="adm-td font-bold">{{ m.money(planned|attr(field)) if planned|attr(field) is not none else 'Цена по запросу' }}</td><td class="adm-td font-bold">{{ m.money(selling_price(planned|attr(field))) if selling_price(planned|attr(field)) is not none else 'Цена по запросу' }}</td></tr>
+{% endfor %}
+</tbody></table>
+<p class="adm-muted mt-3">В каталоге, корзине и новом заказе цена единицы округляется вверх до 10 ₽. Закупочная стоимость и суммы ранее созданных заказов от этого не меняются.</p>
+<p class="mt-4">ОПТ {{ '🔒' if values.lock_wholesale == '1' else '🔓' }} · Розница {{ '🔒' if values.lock_retail == '1' else '🔓' }}</p>
+</div>
+<form method="post" action="/admin/prices/{{ product.id }}" class="flex flex-wrap gap-3">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="apply">
+{% for key, value in values.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+<button class="adm-btn" type="submit">Подтвердить и сохранить в 1С и на сайте</button>
+<a class="adm-btn-ghost" href="/admin/prices?q={{ product.sku|urlencode }}">Отменить</a>
+</form>
+{% endblock %}

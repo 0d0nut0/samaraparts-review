@@ -1,0 +1,12 @@
+{% extends "admin_base.html" %}
+{% block admin_content %}
+<h1 class="text-2xl font-bold">Материалы для печати</h1>
+<section class="adm-card p-5 mt-4">
+    <h2 class="font-semibold">Плакат с QR-кодом магазина</h2>
+    <p class="hint mt-1">A5 · 148 × 210 мм. Для печати выберите масштаб 100%.</p>
+    <div class="mt-4 flex flex-wrap gap-3">
+        <a class="btn-primary" href="/admin/print-materials/SamaraParts_A5.pdf">Скачать PDF</a>
+        <a class="btn-secondary" href="/admin/print-materials/SamaraParts_A5.png">Скачать PNG</a>
+    </div>
+</section>
+{% endblock %}

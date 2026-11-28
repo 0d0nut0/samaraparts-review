@@ -3,6 +3,7 @@
 Количество товаров считается по видимым товарам витрины и кэшируется в памяти процесса.
 """
 import time
+import json
 from dataclasses import dataclass, field
 
 from sqlalchemy import select, func
@@ -24,6 +25,8 @@ class Node:
     own_count: int = 0
     count: int = 0  # вместе с потомками
     children: list["Node"] = field(default_factory=list)
+    member_ids: list[int] = field(default_factory=list)
+    sku_members: tuple[str, ...] | None = None  # virtual collection, not a 1C category
 
 
 @dataclass
@@ -36,7 +39,7 @@ class Tree:
         ids, stack = [], [node]
         while stack:
             n = stack.pop()
-            ids.append(n.id)
+            ids.extend(n.member_ids or [n.id])
             stack.extend(n.children)
         return ids
 
@@ -73,21 +76,79 @@ async def get_tree(db: AsyncSession) -> Tree:
         ).all()
     )
 
-    by_id = {c.id: Node(c.id, c.name, c.slug, c.icon, c.position, c.parent_id, counts.get(c.id, 0)) for c in cats}
-    for n in by_id.values():
+    # Presentation aliases only: retain all 1C category IDs and old URLs.
+    labels = {'винт': 'Винты', 'винты': 'Винты',
+              'беспроводное': 'Беспроводные зарядные устройства',
+              'беспроводные': 'Беспроводные наушники'}
+    grouped = {}
+    by_id = {}
+    for c in sorted(cats, key=lambda c: (c.name.casefold() != 'винты', c.id)):
+        name = labels.get(c.name.strip().casefold(), c.name)
+        key = (c.parent_id, name.casefold())
+        node = grouped.get(key)
+        if node is None:
+            node = Node(c.id, name, c.slug, c.icon, c.position, c.parent_id)
+            grouped[key] = node
+        node.member_ids.append(c.id)
+        node.own_count += counts.get(c.id, 0)
+        by_id[c.id] = node
+    nodes = {n.id: n for n in by_id.values()}
+    for n in nodes.values():
         if n.parent_id in by_id:
-            by_id[n.parent_id].children.append(n)
+            parent = by_id[n.parent_id]
+            n.parent_id = parent.id
+            parent.children.append(n)
 
     def total(n: Node) -> int:
         n.count = n.own_count + sum(total(c) for c in n.children)
         n.children = sorted((c for c in n.children if c.count), key=lambda c: (c.position, c.name))
         return n.count
 
-    roots = [n for n in by_id.values() if n.parent_id is None]
+    roots = [n for n in nodes.values() if n.parent_id is None]
     for r in roots:
         total(r)
     # Разделы — корневые категории с иконкой; пустые технические корни moba не показываем
     sections = sorted((r for r in roots if r.icon), key=lambda r: r.position)
-    tree = Tree(sections, {n.slug: n for n in by_id.values()}, by_id)
+    tree = Tree(sections, {c.slug: by_id[c.id] for c in cats}, by_id)
+    # Service Pack is a second way to browse existing products, never a stock
+    # import or a rewrite of the source categories. Keep all nine links visible.
+    from app.services import service_original
+    service_root = Node(-1000, service_original.TITLE, service_original.ROOT_SLUG, "✓", -1, None, sku_members=())
+    children = {}
+    for index, (key, label) in enumerate(service_original.PARTS, 1):
+        child = Node(-1000 - index, label, f"{service_original.ROOT_SLUG}-{key}", None, index, service_root.id, sku_members=())
+        children[key] = child
+        service_root.children.append(child)
+    service_skus = {key: [] for key in children}
+    service_rows = (await db.execute(
+        select(Product.sku, Product.name, MobaPrice.name, Product.onec_id)
+        .join(MobaPrice, MobaPrice.sku == Product.sku).where(Product.is_active == 1)
+    )).all()
+    from app.services.onec_exchange import _catalog_maps
+    _, original_names = _catalog_maps()
+    from app.services.sp_offers import MANIFEST
+    verified_names = {(row['sku'], row['guid']): row['name']
+                      for row in json.loads(MANIFEST.read_text()) if row['guid']}
+    for sku, source_name, public_name, guid in service_rows:
+        approved = original_names.get(guid, {})
+        if approved.get('display') == source_name:
+            source_name = approved['original']
+
+        # The working name carries the source grade. Never override a source
+        # copy/OEM designation with a stale or more flattering public name.
+        key = service_original.part_key(source_name or public_name or "",
+                                        complete_name=verified_names.get((sku, guid)))
+        if key:
+            service_skus[key].append(sku)
+    for key, child in children.items():
+        child.sku_members = tuple(service_skus[key])
+        child.count = child.own_count = len(child.sku_members)
+        tree.by_id[child.id] = child
+        tree.by_slug[child.slug] = child
+    service_root.sku_members = tuple(sku for child in children.values() for sku in child.sku_members)
+    service_root.count = len(service_root.sku_members)
+    tree.sections.insert(0, service_root)
+    tree.by_id[service_root.id] = service_root
+    tree.by_slug[service_root.slug] = service_root
     _cache = (time.monotonic(), tree)
     return tree

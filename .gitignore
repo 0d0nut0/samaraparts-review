@@ -1,0 +1,42 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+*.db
+*.sqlite3
+.idea/
+.DS_Store
+dump.sql
+nohup.out
+*.log
+tz_extracted.txt
+var/
+scratch/
+backups/
+
+# Выгрузки Excel (заказы, поставки, прайсы) и дампы базы — не в репозиторий
+*.xlsx
+!app/assets/price-master.xlsx
+*.dump
+
+# Собранный CSS — делается при сборке образа (Dockerfile, этап css)
+app/static/build/
+node_modules/
+
+app/main.py.before_feed
+app/routers/feed.py.bak
+
+# Generated 900px legacy thumbnails; full-resolution source photos remain tracked.
+/media/products/[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].jpg
+
+# Local data and backups
+.env
+.env.*
+!.env.example
+*.dump
+*.sql.gz
+import_purchase_prices/
+price_patch_backups/
+*.backup-*
+*.pyc
+__pycache__/

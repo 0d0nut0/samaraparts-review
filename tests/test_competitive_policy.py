@@ -1,0 +1,185 @@
+from decimal import Decimal as D
+from types import SimpleNamespace
+from app.services.competitive_pricing import (
+    target_price,
+    locked,
+    source_for,
+    comparable,
+)
+
+
+def test_cost_gate_uses_breakeven_and_preserves_cheaper_prices():
+    assert target_price(D(980), D(680), D(500)) == (D(610), "market")
+    assert target_price(D(980), D(680), D(650)) == (D(680), "market")
+    assert target_price(D(980), D(680), D(700)) == (D(980), "loss")
+    assert target_price(D(580), D(680), D(500)) == (D(580), "already_lower")
+    assert target_price(D(980), D(680), None) == (D(980), "unknown_cost")
+
+
+def test_sota_priority_and_exact_two_decimal_price():
+    assert source_for("Дисплей Soft OLED (SERVICE PACK)", verified_sp=True) == "sota"
+    assert target_price(D(980), D("666.50"), None, direct=True) == (D("660"), "sota")
+    assert source_for("Защитное стекло (SP)", verified_sp=True) == "excluded"
+    assert source_for("Дисплей iPhone 13 Soft OLED DD") == "ml-mos"
+    assert source_for("Дисплей iPhone 13 Hard OLED GX") == "ml-mos"
+
+
+def test_independent_unlock_preserves_other_legacy_lock():
+    product = SimpleNamespace(
+        prices_locked=True, wholesale_locked=False, retail_locked=None
+    )
+    assert not locked(product, "wholesale")
+    assert locked(product, "retail")
+
+
+def test_oled_and_frame_variants_stay_distinct():
+    assert not comparable(
+        "Дисплей iPhone 12 Soft OLED DD", "Дисплей iPhone 12 Hard OLED DD"
+    )
+    assert not comparable(
+        "Дисплей Samsung A127F в рамке OR", "Дисплей Samsung A127F без рамки OR"
+    )
+
+
+def test_refurbishment_and_ic_transfer_do_not_disappear_in_matching():
+    assert not comparable(
+        "Дисплей iPhone 11 OR", "Дисплей iPhone 11 OR заменено стекло"
+    )
+    assert not comparable(
+        "Дисплей iPhone 12 Soft OLED", "Дисплей iPhone 12 Soft OLED с привязкой"
+    )
+
+
+def test_fractional_selling_prices_are_rejected_at_1c_boundary():
+    import pytest
+    from app.services.onec_odata import changed_price_rows
+
+    with pytest.raises(ValueError):
+        changed_price_rows(
+            [{"id": "g", "wholesale": D("666.50")}], {"wholesale": "opt"}, {}, "rub"
+        )
+
+
+def test_prices_are_tens_and_cost_gate_checks_the_rounded_amount():
+    from app.services.pricing import buyer_prices
+    from app.routers.feed import _positive_price
+
+    assert target_price(D(900), D(685), D(684)) == (D(900), "loss")
+    assert target_price(D(900), D(685), D(675)) == (D(680), "market")
+    mp = SimpleNamespace(
+        our_base=D(900),
+        our_opt=D(685),
+        our_super_opt=None,
+        competitive_exact_opt=True,
+        competitive_exact_retail=False,
+    )
+    assert buyer_prices(mp, True, authenticated=True)["price"] == D(690)
+    assert _positive_price(D(685)) == D(690)
+
+
+def test_original_name_is_restored_only_for_verified_guid_and_unchanged_display(
+    monkeypatch,
+):
+    from scripts import run_competitive_prices as worker
+
+    monkeypatch.setattr(
+        worker,
+        "original_names",
+        lambda: {
+            "g": {"display": "Дисплей OR (SP)", "original": "Дисплей OR100% (SP)"}
+        },
+    )
+    assert (
+        worker.full_name(SimpleNamespace(onec_id="g", name="Дисплей OR (SP)"))
+        == "Дисплей OR100% (SP)"
+    )
+    assert (
+        worker.full_name(SimpleNamespace(onec_id="g", name="Другая деталь"))
+        == "Другая деталь"
+    )
+    assert (
+        worker.full_name(SimpleNamespace(onec_id="another", name="Дисплей OR (SP)"))
+        == "Дисплей OR (SP)"
+    )
+
+
+def test_back_glass_matches_added_model_codes_and_keeps_premium_separate():
+    from app.services.competitive_pricing import Offers, candidates
+
+    product = SimpleNamespace(
+        name="Задняя крышка для iPhone 12 (Черный) - с широким вырезом",
+        onec_id="test",
+        sku="test",
+    )
+    rows = [
+        dict(
+            article="standard",
+            vendor="Moba",
+            name="Задняя крышка для iPhone 12 (A2403) Черный (стекло, широкий вырез под камеру, логотип)",
+        ),
+        dict(
+            article="premium",
+            vendor="Moba",
+            name="Задняя крышка для iPhone 12 (A2403) Черный (стекло, монолит, широкий вырез под камеру, логотип) - Премиум",
+        ),
+    ]
+    found = candidates(product, Offers(rows), {})
+    assert [x["article"] for x in found] == ["standard"]
+
+
+def test_framed_touch_assembly_matches_explicit_frame_and_never_unframed():
+    from app.services.competitive_pricing import Offers, candidates
+
+    product = SimpleNamespace(
+        name="Дисплей в сборе с тачскрином для Xiaomi Redmi 13 4G (Черный) - в рамке OR",
+        onec_id="test", sku="test",
+    )
+    row = dict(article="framed", vendor="Moba", name="Дисплей для Xiaomi Redmi 13 4G (24040RN64Y/2404ARN45A) модуль с рамкой Черный - OR (Full HD, 300 Кд/м², 90 Гц)")
+    assert [x["article"] for x in candidates(product, Offers([row]), {})] == ["framed"]
+    unframed = dict(row, article="unframed", name=row["name"].replace("модуль с рамкой", "без рамки"))
+    assert not candidates(product, Offers([unframed]), {})
+    assert not candidates(product, Offers([dict(row, name=row["name"].replace("Redmi 13", "Redmi Note 13"))]), {})
+
+
+def test_explicit_refresh_rate_requires_the_same_supplier_rate():
+    assert not comparable("Дисплей iPhone 16 Pro Max in-cell Премиум 120Гц", "Дисплей iPhone 16 Pro Max in-cell Премиум 60Гц")
+    assert not comparable("Дисплей iPhone 16 Pro Max in-cell Премиум 120Гц", "Дисплей iPhone 16 Pro Max in-cell Премиум")
+
+
+def test_additional_compatible_device_codes_do_not_change_a_confirmed_code():
+    assert comparable('Дисплей Infinix Note 40 Pro 4G (X6850) - OR',
+                      'Дисплей Infinix Note 40 Pro 4G/40 Pro+ 5G (X6850/X6851) - OR')
+    assert not comparable('Дисплей Infinix Note 40 Pro 4G (X6850) - OR',
+                          'Дисплей Infinix Note 40 Pro+ 5G (X6851) - OR')
+
+
+def test_solins_matches_line_and_usable_volume_preserving_manufacturer():
+    from app.services.competitive_pricing import Offers, candidates
+    p = SimpleNamespace(sku='ours', onec_id='guid', name='Solins FLUX OFF аэрозоль - 400 мл (520 мл) (очиститель от флюса)')
+    row = dict(article='solins', vendor='Moba', name='Спрей-очиститель Solins FLUX-OFF (400 мл) - заменяет изопропиловый спирт')
+    assert candidates(p, Offers([row]), {}) == [row]
+    assert not candidates(p, Offers([dict(row, name=row['name'].replace('Solins', 'CopyClean'))]), {})
+    assert not candidates(p, Offers([dict(row, name=row['name'].replace('400 мл', '200 мл'))]), {})
+
+
+def test_ios_version_is_not_a_conflicting_device_part_number():
+    assert comparable('Аккумулятор для iPhone 13 - Ориг (с привязкой iOS26)',
+                      'Аккумулятор для iPhone 13 (A2633) - Battery Collection с верификацией')
+
+
+def test_original_grade_and_exact_device_code_allow_added_native_panel_detail():
+    assert comparable('Дисплей Redmi Note 13 Pro 4G (23117RA68G) - OR',
+                      'Дисплей Redmi Note 13 Pro 4G (23117RA68G) - OR OLED')
+    assert not comparable('Дисплей Redmi Note 13 Pro 4G (23117RA68G) - OR',
+                          'Дисплей Redmi Note 13 Pro 4G (23117RA68G) - OR Hard OLED')
+    assert not comparable('Дисплей Redmi Note 13 Pro 4G (23117RA68G) - OR',
+                          'Дисплей Redmi Note 13 Pro 4G (23117RA68G) - OEM OLED')
+
+
+def test_gold_back_cover_synonym_keeps_the_model_and_quality():
+    from app.services.competitive_pricing import Offers, candidates
+
+    product = SimpleNamespace(name="Задняя крышка для iPhone 13 Pro Max (Золотой) - с широким вырезом", onec_id="test", sku="test")
+    row = dict(article="gold", vendor="Moba", name="Задняя крышка для iPhone 13 Pro Max (A2645) Золото (стекло, широкий вырез под камеру, логотип)")
+    assert [x["article"] for x in candidates(product, Offers([row]), {})] == ["gold"]
+    assert not candidates(product, Offers([dict(row, name=row["name"].replace("Золото", "Черный"))]), {})

@@ -1,0 +1,44 @@
+{% extends 'admin_base.html' %}
+{% block admin_content %}
+<h1 class="text-2xl font-bold mb-4">Фотографии товаров</h1>
+{% if product %}
+<p class="mb-4">{{ product.name }} · {{ product.sku }}</p>
+{% if pending %}
+<section class="adm-card p-4 mb-4">
+  <h2 class="font-bold">На проверке из 1С</h2>
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 my-3">
+  {% for key in pending %}<img src="/admin/products/{{ product.id }}/photos/{{ key }}" alt="Фото из 1С {{ loop.index }}" class="w-full h-32 object-contain">{% endfor %}
+  </div>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="action" value="publish">
+    <input type="hidden" name="version" value="{{ pending|join(',') }}">
+    <button class="btn-primary" type="submit">Подтвердить фотографии из 1С</button>
+  </form>
+</section>
+{% endif %}
+<section class="adm-card p-4 mb-4">
+  <h2 class="font-bold">На сайте</h2>
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 my-3">
+  {% for url in gallery %}<img src="{{ url }}" alt="Опубликованное фото {{ loop.index }}" class="w-full h-32 object-contain">{% else %}<p>Фото пока нет.</p>{% endfor %}
+  </div>
+  <form method="post" enctype="multipart/form-data" class="space-y-3">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="action" value="manual">
+    <label class="block">Фото JPEG, PNG или WebP до 8 МБ <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label>
+    <label class="block"><input type="checkbox" name="main" value="1"> Сделать основным фото</label>
+    <button class="btn-primary" type="submit">Загрузить на сайт</button>
+  </form>
+</section>
+<a class="link" href="/admin/product-photos">К очереди фотографий</a>
+{% else %}
+<p class="mb-4">Сверьте фотографии с названием и артикулом товара перед публикацией.</p>
+<ul class="space-y-2">
+{% for item in pending_products %}
+<li><a class="link" href="/admin/products/{{ item.id }}/photos">{{ item.name }} · {{ item.sku }}</a></li>
+{% else %}
+<li>Фотографий на проверке пока нет.</li>
+{% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

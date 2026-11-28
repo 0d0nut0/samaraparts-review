@@ -1,68 +1,64 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui with context %}
 
-{% block title %}{% if q %}«{{ q }}» — поиск{% elif node %}{{ node.name }} — купить в {{ shop.cities_in }}{% else %}Запчасти для телефонов, ноутбуков и консолей{% endif %}{% if page > 1 %}, стр. {{ page }}{% endif %} | ПАРТС{% endblock %}
-{% block description %}{% if node %}{{ node.name }}: {{ total }} товаров с наличием в {{ shop.cities_in }}. Розничные и оптовые цены, самовывоз и доставка.{% else %}{{ super() }}{% endif %}{% endblock %}
+{% block title %}{% if q %}«{{ q }}» — поиск{% elif node %}{{ node.name }} — купить в {{ shop.cities_in }}{% else %}SamaraParts — запчасти для ремонта телефонов в Самаре{% endif %}{% if page > 1 %}, стр. {{ page }}{% endif %} | ПАРТС{% endblock %}
+{% block description %}{% if node %}{{ node.name }}: {{ total }} позиций. Наличие и сроки поставки указаны в карточках. Розничные и оптовые цены, самовывоз и доставка.{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block head %}
 {% if not cat and not q %}{{ seo.organization() }}{% endif %}
 {% if node %}{{ seo.breadcrumbs(seo.crumbs(path)) }}{% endif %}
 {% endblock %}
 
-{% block header_search %}{% if cat or q or page > 1 %}{{ super() }}{% else %}<div class="flex-1"></div>{% endif %}{% endblock %}
-{% block mobile_search %}{% if cat or q or page > 1 %}{{ super() }}{% else %}<div class="flex-1"></div>{% endif %}{% endblock %}
+{% block header_search %}{% if cat or q or page > 1 or filtered %}{{ super() }}{% else %}<div class="flex-1"></div>{% endif %}{% endblock %}
+{% block mobile_search %}{% if cat or q or page > 1 or filtered %}{{ super() }}{% else %}<div class="flex-1"></div>{% endif %}{% endblock %}
+{% block mobile_bar %}{% if cat or q or page > 1 or filtered %}{{ super() }}{% endif %}{% endblock %}
 
 {% block content %}
-{% set qs = ('&q=' ~ (q|urlencode)) if q else '' %}
-{% set is_home = not cat and not q and page == 1 %}
+{% set qs = (('&model=' ~ (model|urlencode)) if model else '') ~ (('&availability=' ~ availability) if availability else '') ~ (('&q=' ~ (q|urlencode)) if q else '') ~ ('&in_stock=1' if in_stock else '') ~ ('&min_price=' ~ min_price if min_price is not none else '') ~ ('&max_price=' ~ max_price if max_price is not none else '') ~ ('&brand=' ~ (brand|urlencode) if brand else '') ~ ('&group=' ~ group if group else '') ~ ('&with_photo=1' if with_photo else '') ~ ('&sort=' ~ sort if sort != 'relevance' else '') %}
+{% set section_qs = qs|replace('&group=' ~ group, '') if group else qs %}
+{% set is_home = not cat and not q and not filtered and page == 1 %}
 
 {% if is_home %}
-<section class="catalog-hero mb-10">
+<section class="catalog-hero" aria-labelledby="hero-title">
     <div class="hero-copy">
-        <div class="hero-eyebrow"><span></span> КОМПЛЕКТУЮЩИЕ ДЛЯ ВАШЕЙ РАБОТЫ</div>
-        <h1>Найдите деталь.<br><span>Верните технику в строй.</span></h1>
-        <p class="hero-description">{{ total }} позиций для ремонта телефонов, планшетов, ноутбуков и консолей. Розница и опт, наличие по городам.</p>
-        <form action="/catalog" method="get" role="search" class="hero-search">
+        <div class="hero-context">Запчасти и аксессуары · Самара</div>
+        <h1 id="hero-title">ПАРТС<span class="brand-dot">.</span><br>Запчасти в Самаре</h1>
+        <p class="hero-description">Всё для ремонта — от дисплея до коннектора. Найдите свою деталь по модели устройства или артикулу.</p>
+        <form action="/catalog" method="get" role="search" id="hero-search" class="hero-search">
             <label class="sr-only" for="hero-query">Модель, деталь или артикул</label>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-            <input id="hero-query" type="search" name="q" data-suggest="/catalog/suggest" autocomplete="off" placeholder="Модель, деталь или артикул">
-            <button type="submit">Найти <span aria-hidden="true">↗</span></button>
+            <input id="hero-query" type="search" name="q" data-suggest="/catalog/suggest" autocomplete="off" placeholder="Модель, артикул">
+            <button type="submit">Найти</button>
         </form>
-        <div class="hero-examples"><span>Например:</span>{% for ex in examples[:3] %}<a href="/catalog?q={{ ex|urlencode }}">{{ ex }}</a>{% endfor %}</div>
+        <label class="hero-stock"><input form="hero-search" type="checkbox" name="in_stock" value="1"> Только в наличии</label>
+        <div class="hero-examples"><span>Часто ищут</span>{% for ex in examples[:3] %}<a href="/catalog?q={{ ex|urlencode }}">{{ ex }}</a>{% endfor %}</div>
     </div>
-    <div class="hero-offer">
-        <div class="hero-offer-icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3 7 9-4 9 4v10l-9 4-9-4V7Z"/><path d="m3 7 9 4 9-4M12 11v10M7.5 5l9 4"/></svg></div>
-        <div class="hero-offer-value">ОПТ</div>
-        <h2>Для мастеров<br>и сервисных центров</h2>
-        <p>Персональные условия для постоянных покупателей.</p>
-        <a href="{{ '/checkout' if request.state.user else '/auth/login?next=/catalog' }}">{{ 'Перейти к заказу' if request.state.user else 'Войти в аккаунт' }} <span aria-hidden="true">↗</span></a>
-    </div>
+    <figure class="hero-schematic" aria-hidden="true"><img src="/static/parts-schematic.svg" alt="" width="520" height="440"><figcaption class="schematic-caption"><span>ПАРТС / Комплектующие</span><span>Для тех, кто ремонтирует</span></figcaption></figure>
 </section>
 <div class="catalog-benefits">
     <div><span class="benefit-icon">↗</span><span><strong>Розница и опт</strong><small>Для мастеров и сервисных центров</small></span></div>
-    <div><span class="benefit-icon">✓</span><span><strong>Наличие по городам</strong><small>Выберите склад перед заказом</small></span></div>
+    <div><span class="benefit-icon">✓</span><span><strong>Наличие в {{ shop.stock_cities_in }}</strong><small>Самовывоз и отправка в регионы</small></span></div>
     <div><span class="benefit-icon">＋</span><span><strong>Поможем с подбором</strong><small>Менеджер на связи в чате</small></span></div>
 </div>
 
-<section aria-labelledby="sections-title" class="mb-12">
-    <div class="flex items-center justify-between mb-5"><h2 id="sections-title" class="text-2xl font-bold">Каталог запчастей</h2><span class="hint hidden sm:block">Всё для ремонта в одном месте</span></div>
+<section aria-labelledby="sections-title" id="catalog-sections" class="mb-12">
+    <div class="section-heading"><div><div class="section-kicker">Каталог / По типу детали</div><h2 id="sections-title">Что ищем сегодня?</h2><p>Выберите направление. Остальное — в поиске.</p></div><a href="/catalog?page=1&sort=newest" class="section-link">Весь каталог <span aria-hidden="true">↗</span></a></div>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {% for s in sections %}
-        <div class="card category-card p-5 flex flex-col min-w-0">
+        {% for s in sections if s.count or s.sku_members is not none %}
+        <div class="card category-card p-5 flex flex-col min-w-0 {{ 'category-original' if s.sku_members is not none else '' }}">
+            <div class="category-card-head"><span class="category-number" aria-hidden="true">{{ '%02d'|format(loop.index) }}</span><span class="category-icon" aria-hidden="true">{{ ui.part_icon(s.name, "w-6 h-6") }}</span></div>
             <a href="/catalog?cat={{ s.slug }}" class="group flex items-start gap-3">
-                <span class="category-icon" aria-hidden="true">{{ ui.part_icon(s.name, "w-6 h-6") }}</span>
                 <span class="flex-1">
-                    <span class="block font-bold text-[17px] leading-snug group-hover:underline underline-offset-2">{{ s.name }}</span>
+                    <span class="category-name group-hover:underline underline-offset-2">{{ s.name }}</span>
                     <span class="hint">{{ s.count }} {% if s.count % 10 == 1 and s.count % 100 != 11 %}товар{% elif s.count % 10 in [2,3,4] and s.count % 100 not in [12,13,14] %}товара{% else %}товаров{% endif %}</span>
                 </span>
             </a>
             <ul class="mt-4 grid gap-1.5 text-sm">
-                {% for c in s.children[:5] %}
+                {% for c in (s.children if s.sku_members is not none else (s.children|selectattr("count")|list))[:3] %}
                 <li class="flex justify-between gap-3 min-w-0"><a href="/catalog?cat={{ c.slug }}" class="min-w-0 truncate hover:underline underline-offset-2">{{ c.name }}</a><span class="hint tabular-nums">{{ c.count }}</span></li>
                 {% endfor %}
             </ul>
-            {% if s.children|length > 5 %}
-            <a href="/catalog?cat={{ s.slug }}" class="mt-3 text-sm font-semibold link">Все категории ({{ s.children|length }})</a>
-            {% endif %}
+            {% set filled = s.children if s.sku_members is not none else (s.children|selectattr("count")|list) %}
+            <a href="/catalog?cat={{ s.slug }}" class="category-more">{{ 'Все категории (' ~ filled|length ~ ')' if filled|length > 3 else 'Открыть раздел' }} <span aria-hidden="true">↗</span></a>
         </div>
         {% endfor %}
     </div>
@@ -71,10 +67,11 @@
 
 {% if not is_home %}
 <!-- Навигация по разделам -->
-<nav class="-mx-4 px-4 mb-5 flex gap-2 overflow-x-auto pb-1" aria-label="Разделы каталога">
-    <a href="/catalog{{ '?q=' ~ (q|urlencode) if q else '' }}" class="{{ 'chip-on' if not cat else 'chip' }}">Все</a>
-    {% for s in sections %}
-    <a href="/catalog?cat={{ s.slug }}{{ qs }}" class="{{ 'chip-on' if path and path[0].id == s.id else 'chip' }}"><span aria-hidden="true">{{ s.icon }}</span>{{ s.name }}</a>
+<nav class="catalog-section-nav mb-5" aria-label="Разделы каталога">
+    <a href="/catalog{{ ('?' ~ section_qs[1:]) if section_qs else '' }}" class="{{ 'chip-on' if not cat and not group else 'chip' }}" {% if not cat and not group %}aria-current="page"{% endif %}>Все</a>
+    {% for s in sections if s.count or s.sku_members is not none %}
+    {% set section_active = (path and path[0].id == s.id) or (not path and (group == s.slug or (s.children|selectattr('slug', 'equalto', group)|list))) %}
+    <a href="/catalog?cat={{ s.slug }}{{ section_qs }}" class="{{ 'chip-on' if section_active else 'chip' }}" {% if section_active %}aria-current="page"{% endif %}><span aria-hidden="true">{{ s.icon }}</span>{{ s.name }}</a>
     {% endfor %}
 </nav>
 
@@ -87,14 +84,22 @@
 
 <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-4">
     <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
-        {% if q %}Поиск: «{{ q }}»{% elif node %}{{ node.name }}{% else %}Весь каталог{% endif %}
+        {% if q %}Поиск: «{{ q }}»{% elif node %}{{ node.name }}{% elif group %}{{ group_label }}{% else %}Весь каталог{% endif %}
     </h1>
     <span class="text-muted dark:text-night-muted tabular-nums">{{ total }} {% if total % 10 == 1 and total % 100 != 11 %}товар{% elif total % 10 in [2,3,4] and total % 100 not in [12,13,14] %}товара{% else %}товаров{% endif %}</span>
 </div>
 
+{% if result_groups and result_groups|length > 1 %}
+<nav class="mb-5 flex flex-wrap gap-2" aria-label="Группы в результатах поиска">
+    {% for item, count in result_groups %}
+    <a class="chip" href="/catalog?cat={{ item.slug }}{{ qs }}">{{ item.name }} <span class="tabular-nums">{{ count }}</span></a>
+    {% endfor %}
+</nav>
+{% endif %}
+
 {% if node and node.children %}
 <div class="mb-6 flex flex-wrap gap-2">
-    {% for c in node.children %}
+    {% for c in node.children if c.count or c.sku_members is not none %}
     <a href="/catalog?cat={{ c.slug }}{{ qs }}" class="chip">{{ c.name }} <span class="text-muted tabular-nums">{{ c.count }}</span></a>
     {% endfor %}
 </div>
@@ -103,10 +108,41 @@
 <h2 class="text-xl font-bold mb-4">Новые поступления</h2>
 {% endif %}
 
-{% if products %}
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
-    {% for p in products %}
-    {{ ui.product_card(p, stocks.get(p.sku), city, wholesale) }}
+{% if node and node.sku_members is not none %}<p class="collection-note">Детали с маркировкой Service Pack / SP в каталоге. Выберите тип детали или уточните модель в поиске.</p>{% endif %}
+{% set filter_count = (1 if group or cat else 0) + (1 if min_price is not none or max_price is not none else 0) + (1 if sort != 'relevance' else 0) + (1 if in_stock else 0) + (1 if with_photo else 0) + (1 if brand else 0) %}
+<details class="filter-disclosure" data-filter-panel data-active="{{ 'true' if filter_count else 'false' }}" open>
+<summary><span>Фильтры и сортировка</span><span class="filter-state">{{ 'Выбрано: ' ~ filter_count if filter_count else 'Подобрать деталь' }}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+<form action="/catalog" method="get" class="catalog-filters" aria-label="Фильтры товаров" id="catalog-filter-form">
+    {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+    <label>Производитель<select class="field" name="brand"><option value="">Все</option>{% for b in brands %}<option value="{{ b }}" {% if brand == b %}selected{% endif %}>{{ b }}</option>{% endfor %}</select></label>
+    <label>Модель<input class="field" name="model" value="{{ model }}" placeholder="Например, A556"></label>
+    <label>Доступность<select class="field" name="availability"><option value="">Любая</option><option value="preorder" {% if availability == "preorder" %}selected{% endif %}>Под заказ</option><option value="unavailable" {% if availability == "unavailable" %}selected{% endif %}>Нет в наличии</option></select></label>
+    {% if node and node.sku_members is not none %}
+    <label>Тип запчасти<select name="cat" class="field">
+        <option value="service-original">Все сервисные запчасти</option>
+        {% for c in path[0].children %}<option value="{{ c.slug }}" {% if node.slug == c.slug %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select></label>
+    {% else %}
+    <label>Группа товаров<select name="group" class="field"><option value="">Все группы</option>{% for value, info in groups.items() %}<option value="{{ value }}" {% if (group or cat) == value %}selected{% endif %}>{{ info }}</option>{% endfor %}</select></label>
+    {% endif %}
+
+    <label>Цена от, ₽<input class="field" name="min_price" type="number" min="0" max="99999999" step="0.01" value="{{ min_price if min_price is not none else '' }}" placeholder="От"></label>
+    <label>Цена до, ₽<input class="field" name="max_price" type="number" min="0" max="99999999" step="0.01" value="{{ max_price if max_price is not none else '' }}" placeholder="До"></label>
+    <label>Порядок<select name="sort" class="field">{% for value, label in sorts.items() %}<option value="{{ value }}" {% if sort == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="filter-check"><input type="checkbox" name="in_stock" value="1" {% if in_stock %}checked{% endif %}> Только в наличии</label>
+    <label class="filter-check"><input type="checkbox" name="with_photo" value="1" {% if with_photo %}checked{% endif %}> С фото</label>
+    <button type="submit" class="btn-primary">Показать</button>
+    {% if filtered %}<a class="link" href="/catalog?{{ ('q=' ~ (q|urlencode) ~ '&') if q else '' }}{{ ('cat=' ~ cat) if cat else '' }}">Сбросить фильтры</a>{% endif %}
+    <p class="filter-hint">Цены — по вашему тарифу. Если цена не указана, её подскажет менеджер.</p>
+</form>
+</details>
+
+{% if cards %}
+<div class="catalog-tariff"><span><span class="tariff-dot" aria-hidden="true"></span> {% if node and node.sku_members is not none %}{{ 'Для предложений Sota действует ОПТ' if request.state.user else 'Для предложений Sota после входа действует ОПТ' }}{% else %}{{ 'Ваш тариф: ' ~ {'retail':'Розница','wholesale':'ОПТ','super_wholesale':'СуперОПТ'}.get(request.state.user.effective_price_type, 'Розница') if request.state.user else 'Розничные цены. Оптовый тариф — после одобрения заявки.' }}{% endif %}</span><span>Наличие обновляется со склада</span></div>
+<div class="product-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 items-start">
+    {% for p, options in cards %}
+    {% if options %}{{ ui.variant_card(p, options, stocks, city, wholesale) }}
+    {% else %}{{ ui.product_card(p, stocks.get(p.sku), city, wholesale) }}{% endif %}
     {% endfor %}
 </div>
 

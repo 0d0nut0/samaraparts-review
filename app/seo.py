@@ -6,6 +6,7 @@ SEO: robots и canonical для каждой страницы, sitemap.xml, robo
 у них <meta name="robots" content="noindex"> и Disallow в robots.txt.
 """
 import json
+import re
 from datetime import date
 from xml.sax.saxutils import escape
 
@@ -33,7 +34,7 @@ def absolute(path: str) -> str:
 
 def robots(request: Request) -> str:
     path = request.url.path
-    if path.startswith(PRIVATE) or request.query_params.get("q"):
+    if path.startswith(PRIVATE) or any(k in request.query_params for k in ("q", "sort", "min_price", "max_price", "in_stock", "brand", "model", "availability", "with_photo", "group")):
         return "noindex, follow"
     return "index, follow"
 
@@ -60,7 +61,8 @@ def organization() -> Markup:
         "@context": "https://schema.org",
         "@type": "Store",
         "name": SHOP["brand"],
-        "url": absolute("/catalog"),
+        "url": absolute("/"),
+        "alternateName": ["SamaraParts", "Samara Parts", "Самара Партс"],
         "logo": absolute("/static/favicon.svg"),
         "telephone": SHOP["phone"],
         "contactPoint": [{"@type": "ContactPoint", "telephone": b["phone"], "areaServed": b["name"],
@@ -73,10 +75,12 @@ def organization() -> Markup:
         data["address"] = {"@type": "PostalAddress", "streetAddress": SHOP["address"], "addressCountry": "RU"}
     if SHOP.get("hours"):
         data["openingHours"] = "Mo-Su 10:00-21:00"
-    return jsonld(data)
+    website = {"@context": "https://schema.org", "@type": "WebSite", "name": "ПАРТС",
+               "alternateName": ["SamaraParts", "Самара Партс"], "url": absolute("/")}
+    return jsonld(data) + jsonld(website)
 
 
-def product(mp, price, in_stock: bool, path: list, image: str | None) -> Markup:
+def product(mp, price, in_stock: bool, path: list, image: str | None, delivery=None) -> Markup:
     data = {
         "@context": "https://schema.org",
         "@type": "Product",
@@ -93,7 +97,7 @@ def product(mp, price, in_stock: bool, path: list, image: str | None) -> Markup:
             "@type": "Offer",
             "price": f"{price:.2f}",
             "priceCurrency": "RUB",
-            "availability": "https://schema.org/InStock" if in_stock else "https://schema.org/OutOfStock",
+            "availability": "https://schema.org/InStock" if in_stock else ("https://schema.org/BackOrder" if delivery else "https://schema.org/OutOfStock"),
             "url": absolute(f"/catalog/{mp.sku}"),
             "seller": {"@type": "Organization", "name": SHOP["brand"]},
         }
@@ -124,7 +128,7 @@ def robots_txt() -> str:
     lines = ["User-agent: *"] + [f"Disallow: {p}" for p in PRIVATE] + [
         "Disallow: /*?q=",
         "Disallow: /*&q=",
-        "Clean-param: q&page /catalog",
+        "Clean-param: q&sort&brand&model&availability&in_stock&min_price&max_price&with_photo /catalog",
         "",
         f"Sitemap: {absolute('/sitemap.xml')}",
     ]
@@ -152,7 +156,7 @@ async def sitemap_index(db: AsyncSession = Depends(get_db)) -> Response:
 async def sitemap_pages(db: AsyncSession = Depends(get_db)) -> Response:
     from app.services import catalog_tree
     tree = await catalog_tree.get_tree(db)
-    urls = [absolute(p) for p in PAGES] + [absolute(f"/catalog?cat={n.slug}") for n in tree.by_slug.values()]
+    urls = [absolute(p) for p in PAGES] + [absolute(f"/catalog?cat={n.slug}") for n in tree.by_slug.values() if n.count]
     items = "".join(f"<url><loc>{escape(u)}</loc></url>" for u in urls)
     return _xml(f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{items}</urlset>')
 
@@ -171,3 +175,16 @@ async def sitemap_products(n: int, db: AsyncSession = Depends(get_db)) -> Respon
         for sku, ts in rows
     )
     return _xml(f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{items}</urlset>')
+
+def verification_tags():
+    return {name: token for name, token in (
+        ("google-site-verification", settings.GOOGLE_SITE_VERIFICATION),
+        ("yandex-verification", settings.YANDEX_SITE_VERIFICATION),
+    ) if token}
+
+
+@router.get("/{key}.txt", include_in_schema=False)
+async def indexnow_key(key: str):
+    if re.fullmatch(r"[a-zA-Z0-9-]{8,128}", key) and key == settings.INDEXNOW_KEY:
+        return PlainTextResponse(key)
+    return Response(status_code=404)

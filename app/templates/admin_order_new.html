@@ -7,6 +7,7 @@
 </div>
 
 <form method="post" action="/admin/orders/new" id="order-form" class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-5 items-start">
+  <input type="hidden" name="checkout_token" value="{{ checkout_token }}">
     <input type="hidden" name="thread" value="{{ prefill.thread }}">
     <input type="hidden" name="user_id" id="user_id" value="{{ prefill.user_id }}">
     <div class="grid gap-5 min-w-0">
@@ -16,16 +17,11 @@
                 <label class="adm-label" for="user-q">Аккаунт <span class="adm-muted font-normal">— необязательно; найти по логину, имени или телефону</span></label>
                 <input id="user-q" class="adm-input" autocomplete="off" value="{{ prefill.user_label }}" placeholder="Гость, без аккаунта">
                 <div id="user-box" class="hidden absolute left-0 right-0 top-full mt-1 z-40 bg-white dark:bg-night-surface border border-line dark:border-night-line rounded-xl shadow-xl overflow-hidden"></div>
-                <p id="user-type" class="adm-muted mt-1">{% if prefill.user_id %}{{ 'Оптовый покупатель — оптовые цены' if prefill.wholesale else 'Розничный покупатель' }}{% endif %}</p>
+                <p id="user-type" class="adm-muted mt-1">{% if prefill.user_id %}{{ 'СУПЕРОПТ' if prefill.tariff == 'super_wholesale' else 'ОПТ' }}{% endif %}</p>
             </div>
             <div class="grid sm:grid-cols-2 gap-4">
                 <div><label class="adm-label" for="name">Имя</label><input id="name" name="customer_name" class="adm-input" required value="{{ prefill.name }}"></div>
                 <div><label class="adm-label" for="phone">Телефон</label><input id="phone" name="customer_phone" class="adm-input" required value="{{ prefill.phone }}" inputmode="tel"></div>
-            </div>
-            <div id="price-type" class="{% if prefill.user_id %}hidden{% endif %}">
-                <span class="adm-label">Цены для гостя</span>
-                <label class="mr-4 text-sm"><input type="radio" name="price_type" value="retail" checked> Розница</label>
-                <label class="text-sm"><input type="radio" name="price_type" value="opt"> Опт</label>
             </div>
         </section>
 
@@ -68,23 +64,28 @@
 {% block scripts %}
 <script>
 (function () {
-    let wholesale = {{ prefill.wholesale|tojson }};
+    let tariff = {{ prefill.tariff|tojson }};
+    const tiers = {retail: 'Розница', wholesale: 'ОПТ', super_wholesale: 'СУПЕРОПТ'};
     const rows = document.getElementById('rows');
     const money = v => Number(v).toLocaleString('ru-RU', {minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2}) + ' ₽';
-    function priceOf(it) { return wholesale && it.opt ? it.opt : it.price; }
+    function priceOf(row) {
+        const {price, opt, superOpt} = row.dataset;
+        const value = (tariff === 'super_wholesale' && superOpt) || (tariff !== 'retail' && opt) || price;
+        return value ? Math.round(Number(value)) : null;
+    }
 
     function addRow(it, qty) {
         const existing = rows.querySelector(`[data-sku="${CSS.escape(it.sku)}"]`);
         if (existing) { const q = existing.querySelector('input[name=qty]'); q.value = +q.value + (qty || 1); recalc(); return; }
         const row = document.createElement('div');
         row.className = 'flex items-center gap-2 border border-line dark:border-night-line rounded-lg px-3 py-2';
-        row.dataset.sku = it.sku; row.dataset.price = it.price ?? ''; row.dataset.opt = it.opt ?? '';
-        row.innerHTML = '<input type="hidden" name="sku"><span class="flex-1 min-w-0 text-sm"><span class="block truncate"></span><span class="sku"></span></span>' +
+        row.dataset.sku = it.sku; row.dataset.price = it.price ?? ''; row.dataset.opt = it.opt ?? ''; row.dataset.superOpt = it.super_opt ?? '';
+        row.innerHTML = '<input type="hidden" name="sku"><input type="hidden" name="quoted_price"><span class="flex-1 min-w-0 text-sm"><span class="block break-words" data-name></span><span class="sku"></span></span>' +
             '<input type="number" name="qty" min="1" max="999" class="adm-input !w-20 text-center">' +
             '<span class="w-28 text-right tabular-nums text-sm" data-sum></span>' +
             '<button type="button" class="adm-btn-ghost !h-8 !px-2" aria-label="Убрать">✕</button>';
         row.querySelector('input[name=sku]').value = it.sku;
-        row.querySelector('.truncate').textContent = it.name;
+        row.querySelector('[data-name]').textContent = it.name;
         row.querySelector('.sku').textContent = it.sku + (it.price === null ? ' · нет цены' : '') + (it.stock !== undefined ? ' · остаток ' + it.stock : '');
         row.querySelector('input[name=qty]').value = qty || 1;
         row.querySelector('input[name=qty]').addEventListener('input', recalc);
@@ -95,7 +96,8 @@
     function recalc() {
         let total = 0;
         rows.querySelectorAll('[data-sku]').forEach(r => {
-            const p = priceOf({price: r.dataset.price ? +r.dataset.price : null, opt: r.dataset.opt ? +r.dataset.opt : null});
+            const p = priceOf(r);
+            r.querySelector('[name=quoted_price]').value = p ?? '';
             const q = +r.querySelector('input[name=qty]').value || 0;
             r.querySelector('[data-sum]').textContent = p === null ? 'нет цены' : money(p * q);
             total += (p || 0) * q;
@@ -113,9 +115,8 @@
     uq.addEventListener('input', () => {
         clearTimeout(timer);
         document.getElementById('user_id').value = '';
-        document.getElementById('price-type').classList.remove('hidden');
         document.getElementById('user-type').textContent = '';
-        wholesale = document.querySelector('input[name=price_type]:checked').value === 'opt'; recalc();
+        tariff = 'retail'; recalc();
         if (uq.value.trim().length < 2) { box.classList.add('hidden'); return; }
         timer = setTimeout(async () => {
             const d = await (await fetch('/admin/api/users?q=' + encodeURIComponent(uq.value.trim()))).json();
@@ -123,15 +124,14 @@
             d.items.forEach(u => {
                 const b = document.createElement('button');
                 b.type = 'button'; b.className = 'block w-full text-left px-4 py-2 text-sm hover:bg-paper dark:hover:bg-night';
-                b.textContent = u.label + ' · ' + u.username + (u.phone ? ' · ' + u.phone : '') + (u.wholesale ? ' · опт' : '');
+                b.textContent = u.label + ' · ' + u.username + (u.phone ? ' · ' + u.phone : '') + ' · ' + tiers[u.tariff];
                 b.addEventListener('mousedown', ev => {
                     ev.preventDefault();
                     document.getElementById('user_id').value = u.id; uq.value = u.label;
                     if (u.phone && !document.getElementById('phone').value) document.getElementById('phone').value = u.phone;
                     if (!document.getElementById('name').value) document.getElementById('name').value = u.label;
-                    wholesale = u.wholesale; recalc();
-                    document.getElementById('price-type').classList.add('hidden');
-                    document.getElementById('user-type').textContent = u.wholesale ? 'Оптовый покупатель — оптовые цены' : 'Розничный покупатель';
+                    tariff = u.tariff; recalc();
+                    document.getElementById('user-type').textContent = tiers[tariff];
                     box.classList.add('hidden');
                 });
                 box.appendChild(b);
@@ -140,9 +140,6 @@
         }, 200);
     });
     uq.addEventListener('blur', () => setTimeout(() => box.classList.add('hidden'), 150));
-    document.querySelectorAll('input[name=price_type]').forEach(r => r.addEventListener('change', () => {
-        wholesale = r.value === 'opt' && r.checked; recalc();
-    }));
     document.getElementById('order-form').addEventListener('submit', e => {
         if (!rows.querySelector('[data-sku]')) { e.preventDefault(); toast('Добавьте товары', null, 'error'); }
     });
