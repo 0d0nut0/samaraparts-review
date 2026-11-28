@@ -189,3 +189,14 @@ def test_missing_cost_does_not_raise_a_cheaper_price_or_invent_a_margin():
     assert target_price(D(500), D(680), None) == (D(500), "already_lower")
     assert target_price(None, D(685), None) == (D(680), "market_unknown_cost")
     assert target_price(D(500), D(680), D(800)) == (D(500), "already_lower")
+
+
+def test_profi_cover_wording_keeps_model_colour_quality_and_camera_cutout():
+    from app.services.competitive_pricing import Offers, candidates
+    product = SimpleNamespace(name='Задняя крышка для iPhone 14 Pro Max (Белый) - с широким вырезом',onec_id='test',sku='test')
+    offer = dict(article='profi-white',vendor='Профи',name='Задняя крышка (стекло корпуса) для iPhone 14 Pro Max (A2895) белая (логотип, широкий вырез под камеру)')
+    assert candidates(product, Offers([offer]), {}) == [offer]
+    for wrong in [offer['name'].replace('белая','черная'),offer['name'].replace('широкий','узкий'),offer['name'].replace('14 Pro Max','14 Pro'),offer['name']+' Премиум']:
+        assert not candidates(product, Offers([dict(offer,name=wrong)]), {})
+    body=SimpleNamespace(name='Корпус для iPhone 14 Pro Max (Белый)',onec_id='test',sku='test')
+    assert not candidates(body,Offers([offer]),{})

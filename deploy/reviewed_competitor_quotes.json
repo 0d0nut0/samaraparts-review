@@ -1,0 +1,28 @@
+{
+  "observed_at": "2026-11-28T13:42:25.112945+00:00",
+  "currency": "RUB",
+  "tax_basis": "same_as_parts",
+  "collection": "Manually reviewed visible Samara wholesale/retail offers; not an automated Poisk123 scraper",
+  "offers": [
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5390384",
+      "name": "Задняя крышка (стекло корпуса) для iPhone 13 Pro (A2640) золото (логотип, широкий вырез под камеру)",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 280,
+      "retail": 350,
+      "url": "https://poisk123.ru/buy/160/5390384/2284/?search=iphone+13+pro+%D0%BA%D1%80%D1%8B%D1%88%D0%BA%D0%B0+%D0%B7%D0%BE%D0%BB%D0%BE%D1%82%D0%BE&k=4ca3161d"
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5390399",
+      "name": "Задняя крышка (стекло корпуса) для iPhone 14 Pro Max (A2895) белая (логотип, широкий вырез под камеру)",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 280,
+      "retail": 340,
+      "url": "https://poisk123.ru/buy/160/5390399/2284/?search=iphone+14+pro+max+%D0%BA%D1%80%D1%8B%D1%88%D0%BA%D0%B0+%D0%B1%D0%B5%D0%BB%D1%8B%D0%B9&k=830a99be"
+    }
+  ]
+}

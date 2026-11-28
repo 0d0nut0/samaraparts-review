@@ -117,6 +117,8 @@ def display_terms(text):
 
 
 def cover_terms(text, supplier=False):
+    text = re.sub(r"(?<=крышка)\s*\(стекло корпуса\)", "", text, flags=re.I)
+    text = re.sub(r"\bбелая\b", "белый", text, flags=re.I)
     text = re.sub(r"\bзолото\b", "золотой", text, flags=re.I)
     if supplier:
         text = re.sub(r"\(\s*A\d{4,}\s*\)", "", text, flags=re.I)
@@ -229,7 +231,7 @@ class Offers:
             for i, row in enumerate(self.products):
                 if kind == "display" and not row["name"].casefold().startswith(("дисплей ", "дисплейный модуль ")):
                     continue
-                if kind == "cover" and not normalize_name(row["name"]).startswith("задняя крышка iphone "):
+                if kind == "cover" and not normalize_name(re.sub(r"(?<=крышка)\s*\(стекло корпуса\)", "", row["name"], flags=re.I)).startswith("задняя крышка iphone "):
                     continue
                 values = terms(row["name"]) if kind == "display" else terms(row["name"], supplier=True)
                 for term in values:

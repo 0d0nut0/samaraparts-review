@@ -138,15 +138,19 @@ def sources():
                 )
             )
     ml = []
-    if settings.COMPETITOR_FEED_URL:
-        # An operator-provided authorized feed, never Poisk search-page scraping.
+    reviewed_quotes = Path("deploy/reviewed_competitor_quotes.json")
+    if settings.COMPETITOR_FEED_URL or reviewed_quotes.is_file():
+        # Operator feed or manually reviewed quotes; never search-page scraping.
         try:
             feed_path = FOLDER / (
                 "quotes-"
-                + sha256(settings.COMPETITOR_FEED_URL.encode()).hexdigest()[:12]
+                + sha256((settings.COMPETITOR_FEED_URL or "reviewed").encode()).hexdigest()[:12]
                 + ".json"
             )
-            if (
+            if not settings.COMPETITOR_FEED_URL:
+                feed = json.loads(reviewed_quotes.read_text())
+                errors["regional_feed"] = "Вручную проверенные котировки; массовые прайсы Liberti и Профи пока не подключены"
+            elif (
                 feed_path.exists()
                 and datetime.now(timezone.utc).timestamp() - feed_path.stat().st_mtime
                 < 3600
@@ -259,7 +263,7 @@ def signature(product, qty):
     return sha256(
         json.dumps(
             [
-                "2026-11-28-market-parity-with-cost-warning",
+                "2026-11-28-reviewed-regional-quotes",
                 product.name,
                 full_name(product),
                 product.onec_id,
