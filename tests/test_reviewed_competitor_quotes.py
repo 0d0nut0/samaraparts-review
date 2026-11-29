@@ -47,3 +47,14 @@ def test_refreshing_one_quote_does_not_refresh_another_old_quote(tmp_path,monkey
     (tmp_path/'deploy/reviewed_competitor_quotes.json').write_text(json.dumps(dict(observed_at=now.isoformat(),currency='RUB',tax_basis='same_as_parts',offers=offers)))
     regional,ml,sota,errors=worker.sources()
     assert [r['article'] for r in regional.products]==['new']
+
+
+def test_ml_uses_explicit_poisk_opt_column_without_retail_substitution(tmp_path,monkeypatch):
+    monkeypatch.chdir(tmp_path);folder=tmp_path/'var';folder.mkdir();monkeypatch.setattr(worker,'FOLDER',folder);monkeypatch.setattr(worker.settings,'COMPETITOR_FEED_URL','');monkeypatch.setattr(worker,'validate_snapshot',lambda x:None);now=datetime.now(timezone.utc).isoformat()
+    (folder/'moba.json').write_text(json.dumps(dict(fetched_at=now,source='https://samara.moba.ru',products=[])));(folder/'sota.xlsx').write_bytes(b'cached');monkeypatch.setattr(worker.sp_offers,'read_feed',lambda *args:(None,{}));(tmp_path/'deploy').mkdir()
+    quote=dict(vendor='ML-MOS',article='poisk123:1970:11316785',name='Дисплей iPhone 11 Pro DD Hard OLED',quantity=1,city='Москва',wholesale=2220,retail=2350,url='https://poisk123.ru/buy/1970/11316785/2097/')
+    (tmp_path/'deploy/reviewed_competitor_quotes.json').write_text(json.dumps(dict(observed_at=now,currency='RUB',tax_basis='same_as_parts',offers=[quote])))
+    regional,ml,sota,errors=worker.sources()
+    assert not regional.products
+    assert ml.products[0]['wholesale']==2220
+    assert ml.products[0]['retail']==2350

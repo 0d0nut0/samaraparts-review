@@ -252,3 +252,12 @@ def test_isopropanol_requires_same_concentration_absolute_grade_packaging_and_vo
     assert candidates(p,Offers([q]),{})==[q]
     for bad in [q['name'].replace('99,7','99,0'),q['name'].replace('0,1л','0,5л'),q['name'].replace('абсолютированный','технический'),q['name'].replace('ПЭТ','стекло')]:
         assert not candidates(p,Offers([dict(q,name=bad)]),{})
+
+
+def test_ml_binding_wording_preserves_binding_condition_and_brand():
+    from app.services.competitive_pricing import Offers,candidates
+    p=SimpleNamespace(name='Дисплей в сборе с тачскрином для iPhone 13 Pro (Черный) - Soft OLED (с привязкой) (120Гц) DD',onec_id='g',sku='s')
+    q=dict(article='dd-bound',vendor='ML-MOS',name='Дисплей в сборе с тачскрином для iPhone 13 Pro (Черный) - DD Soft OLED 120 Hz (Под привязку Orig)')
+    assert candidates(p,Offers([q]),{})==[q]
+    assert not candidates(p,Offers([dict(q,name=q['name'].replace(' (Под привязку Orig)',''))]),{})
+    assert not candidates(p,Offers([dict(q,name=q['name'].replace('120 Hz','60 Hz'))]),{})

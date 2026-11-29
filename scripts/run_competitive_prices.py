@@ -267,7 +267,7 @@ def signature(product, qty):
     return sha256(
         json.dumps(
             [
-                "2026-11-29-reuse-verified-catalogue-quotes",
+                "2026-11-29-price-source-before-identity-fallback",
                 product.name,
                 full_name(product),
                 product.onec_id,

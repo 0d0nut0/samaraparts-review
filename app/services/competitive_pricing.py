@@ -118,6 +118,7 @@ def comparable(name, candidate):
 
 
 def display_terms(text):
+    text = re.sub(r'\bпод\s+привязку(?:\s+orig)?\b|\bс\s+привязкой\b', 'привязка', text, flags=re.I)
     text = re.sub(r"дисплейный модуль", "дисплей", text, flags=re.I)
     text = re.sub(r"\bв рамке\b", "модуль с рамкой", text, flags=re.I)
     if re.search(r"\bмодуль с рамкой\b", text, re.I):

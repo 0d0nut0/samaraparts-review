@@ -160,7 +160,7 @@ def match_catalogue(products, categories, quantities, policies, evidence, sp,
         display_alias = reviewed_display_alias(legacy) if source == 'ml-mos' else None
         if display_alias:
             aliases = [display_alias]
-        sig = digest([13, p.onec_id, aliases, source, saved.get('moba_name'),
+        sig = digest([14, p.onec_id, aliases, source, saved.get('moba_name'),
                       saved.get('competitive'), binding, revision])
         prior = cached.get(p.sku, {})
         if prior.get('match_signature') == sig:
@@ -182,11 +182,13 @@ def match_catalogue(products, categories, quantities, policies, evidence, sp,
                     row.update(matched=True, references=[dict(vendor='Sota', name=binding['name'],
                                url=binding['url'], available=False)])
             if not row['matched']:
-                indexes = [ml_reference, reference, sota_reference] if source == 'ml-mos' else [reference, sota_reference]
+                indexes = [ml_reference, reference, sota_reference] if source == 'ml-mos' else [sota_reference, reference] if source == 'sota' else [reference, sota_reference]
                 hits = []
-                for alias in aliases:
-                    product = SimpleNamespace(name=alias, onec_id=p.onec_id, sku=p.sku)
-                    for index in indexes:
+                # Exhaust the allowed price source across all verified aliases
+                # before accepting an identity-only fallback from another seller.
+                for index in indexes:
+                    for alias in aliases:
+                        product = SimpleNamespace(name=alias, onec_id=p.onec_id, sku=p.sku)
                         hits = candidates(product, index, saved if alias == name or alias == legacy.get('name') else {})
                         if index is ml_reference:
                             marks = ml_series(alias)

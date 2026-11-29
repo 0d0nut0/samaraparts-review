@@ -73,3 +73,18 @@ def test_reviewed_assembled_cover_alias_retains_model_and_bundle():
     assert reviewed_cover_alias(row)==row['moba_name']
     for bad in [dict(row,quality='copy'),dict(row,moba_name=row['moba_name'].replace('15 Pro','15 Pro Max')),dict(row,name=row['name'].replace('в сборе','с широким вырезом'))]:
         assert reviewed_cover_alias(bad) is None
+
+
+def test_allowed_price_alias_is_checked_before_sota_identity_fallback(monkeypatch):
+    from decimal import Decimal
+    from app.services import catalogue_matching as service
+    p,q,a=fixture();p.id=1;p.category_id=1;p.prices_locked=False;p.wholesale_locked=False;p.retail_locked=False
+    legacy=dict(sku=p.sku,name=p.name,print_name='Кор 12 бел OEM',moba_name=q['name'],quality='premium full')
+    monkeypatch.setattr(service,'legacy_names',lambda:{p.sku:legacy})
+    q=dict(q,name='Корпус для iPhone 12 (A2403) (1 Sim) Белый - Премиум',meta={'available':True})
+    printed={'guid':{'Description':p.name,'НаименованиеПолное':legacy['print_name']}}
+    sota={service.norm(p.name):[([Decimal(200),Decimal(150)],True)]}
+    result=service.match_catalogue([p],{},{1:1},{p.sku:{'onec_id':'guid'}},{},{},Offers([q]),Offers([]),sota,lambda x:x.name,print_names=printed)
+    row=result['items'][0]
+    assert row['price_ready'] and row['references'][0]['vendor']=='Moba'
+    assert catalogue_price_candidates(p,row,Offers([q]),'regional')==[q]
