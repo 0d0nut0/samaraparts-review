@@ -36,3 +36,14 @@ def test_moba_catalogue_prices_are_references_without_positive_supplier_stock(tm
     assert regional.products[0]['basket']['in_stock']==0
     assert not regional.products[0]['meta']['available']
     assert regional.products[0]['meta']['allow_catalogue_quote']
+
+
+def test_refreshing_one_quote_does_not_refresh_another_old_quote(tmp_path,monkeypatch):
+    monkeypatch.chdir(tmp_path);folder=tmp_path/'var';folder.mkdir();monkeypatch.setattr(worker,'FOLDER',folder);monkeypatch.setattr(worker.settings,'COMPETITOR_FEED_URL','');monkeypatch.setattr(worker,'validate_snapshot',lambda x:None)
+    now=datetime.now(timezone.utc)
+    (folder/'moba.json').write_text(json.dumps(dict(fetched_at=now.isoformat(),source='https://samara.moba.ru',products=[])));(folder/'sota.xlsx').write_bytes(b'cached');monkeypatch.setattr(worker.sp_offers,'read_feed',lambda *args:(None,{}));(tmp_path/'deploy').mkdir()
+    row=dict(vendor='Профи',article='new',name='Камера iPhone 12',quantity=1,city='Самара',wholesale=100,retail=120,url='https://poisk123.ru/')
+    offers=[row,dict(row,article='expired',observed_at=(now-timedelta(hours=25)).isoformat()),dict(row,article='future',observed_at=(now+timedelta(hours=1)).isoformat())]
+    (tmp_path/'deploy/reviewed_competitor_quotes.json').write_text(json.dumps(dict(observed_at=now.isoformat(),currency='RUB',tax_basis='same_as_parts',offers=offers)))
+    regional,ml,sota,errors=worker.sources()
+    assert [r['article'] for r in regional.products]==['new']

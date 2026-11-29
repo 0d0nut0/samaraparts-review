@@ -222,3 +222,33 @@ def test_spreadsheet_supplier_alias_cannot_change_pro_max_to_pro():
     wrong = 'Задняя крышка для iPhone 13 Pro Серый (стекло, узкий вырез под камеру, логотип) - Премиум'
     offer = dict(article='wrong-pro', vendor='Moba', name=wrong)
     assert not candidates(product, Offers([offer]), {'moba_name': wrong})
+
+
+def test_ml_required_discount_is_applied_without_cost_or_below_cost_and_keeps_cheaper_price():
+    assert target_price(None,D(2350),None,discount_required=True)==(D(2110),'market_unknown_cost')
+    assert target_price(D(2500),D(2350),D(2200),discount_required=True)==(D(2110),'loss')
+    assert target_price(D(2000),D(2350),D(2200),discount_required=True)==(D(2000),'already_lower')
+
+
+def test_required_discount_never_publishes_zero_after_rounding():
+    assert target_price(None,D(10),None,discount_required=True)==(None,'rounding_below_minimum')
+
+
+def test_housing_supplier_added_device_code_preserves_sim_colour_model_and_quality():
+    from app.services.competitive_pricing import Offers,candidates
+    p=SimpleNamespace(name='Корпус для iPhone 12 (1 Sim) Белый - Премиум',onec_id='g',sku='s')
+    q=dict(article='body',vendor='Moba',name='Корпус для iPhone 12 (A2403) (1 Sim) Белый - Премиум')
+    assert candidates(p,Offers([q]),{})==[q]
+    for bad in [q['name'].replace('1 Sim','2 Sim'),q['name'].replace('Белый','Черный'),q['name'].replace('12','12 Pro'),q['name'].replace('Премиум','OEM')]:
+        assert not candidates(p,Offers([dict(q,name=bad)]),{})
+    p.name=p.name.replace('Премиум','OEM')
+    assert not candidates(p,Offers([q]),{})
+
+
+def test_isopropanol_requires_same_concentration_absolute_grade_packaging_and_volume():
+    from app.services.competitive_pricing import Offers,candidates
+    p=SimpleNamespace(name='Изопропанол абсолютированный -99,7 % , бутылка ПЭТ - 0,1л , ГОСТ 9805-84',onec_id='g',sku='s')
+    q=dict(article='iso',vendor='Профи',name='Растворитель изопропиловый спирт, изопропанол абсолютированный -99,7 % , бутылка ПЭТ - 0,1л')
+    assert candidates(p,Offers([q]),{})==[q]
+    for bad in [q['name'].replace('99,7','99,0'),q['name'].replace('0,1л','0,5л'),q['name'].replace('абсолютированный','технический'),q['name'].replace('ПЭТ','стекло')]:
+        assert not candidates(p,Offers([dict(q,name=bad)]),{})

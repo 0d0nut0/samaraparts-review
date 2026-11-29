@@ -9,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from types import SimpleNamespace
 
-from app.services.competitive_pricing import Offers, candidates, locked, source_for, same_conditions, reviewed_market_ceiling
+from app.services.competitive_pricing import Offers, candidates, locked, source_for, same_conditions, comparable, reviewed_market_ceiling, target_price
 from app.services.price_matching import identity_conflicts, battery_codes, normalize_name
 from app.services.service_original import part_key
 from app.services.sp_offers import norm, FEED
@@ -44,6 +44,54 @@ def verified_legacy_name(p, name, printed, policy):
             or not same_conditions(name, row.get('name', ''))):
         return {}
     return row
+
+
+def reviewed_housing_alias(legacy):
+    """The owner's worksheet labels these OEM housings 'premium full'.
+
+    Called only after current 1C GUID/print-name verification. A supplied alias
+    must still agree on model, colour and condition; OEM is not changed globally.
+    """
+    name, alias = legacy.get('name', ''), legacy.get('moba_name', '')
+    if (legacy.get('quality', '').casefold().strip() == 'premium full'
+            and name.casefold().startswith('корпус ')
+            and alias.casefold().startswith('корпус ')
+            and re.search(r'\boem\b', name, re.I)
+            and re.search(r'\bпремиум\b', alias, re.I)
+            and comparable(re.sub(r'\boem\b', 'Премиум', name, flags=re.I), alias)):
+        return alias
+    return None
+
+
+def reviewed_display_alias(legacy):
+    """Preserve the owner's explicit OLED brand/series from the worksheet."""
+    name, quality = legacy.get('name', ''), legacy.get('quality', '')
+    if not name.casefold().startswith('дисплей ') or not re.search(r'\b(?:soft|hard)\s*oled\b', quality, re.I):
+        return None
+    marks = re.findall(r'\b(?:kelai|ruiju|dd|gx)\b|1:1', quality, re.I)
+    if len(marks) != 1:
+        return None
+    alias = re.sub(r'\((?:1:1\s+)?качество\s+(?:партс|sota)\)', '', name, flags=re.I)
+    mark = marks[0]
+    if mark.casefold() not in alias.casefold():
+        alias += ' ' + mark
+    return alias
+
+
+def reviewed_cover_alias(legacy):
+    name, alias = legacy.get('name', ''), legacy.get('moba_name', '')
+    if (legacy.get('quality', '').casefold().strip() == 'orig full'
+            and name.casefold().startswith('задняя крышка ')
+            and alias.casefold().startswith('задняя крышка ')
+            and re.search(r'премиум\s+в\s+сборе', name, re.I)
+            and re.search(r'в\s+сборе\s+со\s+стеклом\s+камеры', alias, re.I)
+            and comparable(name, alias)):
+        return alias
+    return None
+
+
+def ml_series(name):
+    return set(m.casefold() for m in re.findall(r'\b(?:kelai|ruiju|rj|ku|dd|gx)\b|1:1', name, re.I))
 
 
 def match_catalogue(products, categories, quantities, policies, evidence, sp,
@@ -86,6 +134,12 @@ def match_catalogue(products, categories, quantities, policies, evidence, sp,
         aliases = [name]
         if legacy.get('name'):
             aliases.append(legacy['name'])
+        housing_alias = reviewed_housing_alias(legacy)
+        if housing_alias:
+            aliases.append(housing_alias)
+        cover_alias = reviewed_cover_alias(legacy)
+        if cover_alias:
+            aliases.append(cover_alias)
         if verified_print and same_conditions(name, verified_print):
             alias = re.sub(r'^ДМ\s+', 'Дисплей ', verified_print, flags=re.I)
             aliases.append(alias)
@@ -103,7 +157,10 @@ def match_catalogue(products, categories, quantities, policies, evidence, sp,
                 if re.search(r'\bпартс\b', alias, re.I):
                     aliases.append(re.sub(r'(?:качество\s+)?\bпартс\b', 'качество Sota', alias, flags=re.I))
         aliases = list(dict.fromkeys(aliases))
-        sig = digest([11, p.onec_id, aliases, source, saved.get('moba_name'),
+        display_alias = reviewed_display_alias(legacy) if source == 'ml-mos' else None
+        if display_alias:
+            aliases = [display_alias]
+        sig = digest([13, p.onec_id, aliases, source, saved.get('moba_name'),
                       saved.get('competitive'), binding, revision])
         prior = cached.get(p.sku, {})
         if prior.get('match_signature') == sig:
@@ -131,6 +188,9 @@ def match_catalogue(products, categories, quantities, policies, evidence, sp,
                     product = SimpleNamespace(name=alias, onec_id=p.onec_id, sku=p.sku)
                     for index in indexes:
                         hits = candidates(product, index, saved if alias == name or alias == legacy.get('name') else {})
+                        if index is ml_reference:
+                            marks = ml_series(alias)
+                            hits = [hit for hit in hits if marks and marks == ml_series(hit['name'])]
                         if alias != name:
                             hits = [hit for hit in hits if 'frame' not in identity_conflicts(name, hit['name'])]
                         if hits:
@@ -201,9 +261,10 @@ def catalogue_cost_check(catalogue, products, costs):
             unknown.append(row['sku'])
             continue
         market = (min(quotes) / 10).to_integral_value(rounding=ROUND_FLOOR) * 10
-        if market < cost:
+        target, _ = target_price(None, min(quotes), cost, direct=row['source'] == 'sota', discount_required=row['source'] == 'ml-mos')
+        if target is not None and target < cost:
             p = products[row['sku']]
             losses.append(dict(name=p.name, sku=p.sku, cost=str(cost),
                                current=str(p.price_opt) if p.price_opt is not None else None,
-                               market=str(market), loss=str(cost - market)))
+                               market=str(market), target=str(target), loss=str(cost - target)))
     return dict(losses=losses, unknown_cost_products=unknown)

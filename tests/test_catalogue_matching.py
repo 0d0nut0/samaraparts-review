@@ -174,3 +174,14 @@ def test_approved_moba_catalogue_quote_does_not_claim_supplier_stock_or_mutate_o
     p.name='Дисплей iPhone 12 Hard OLED'
     row['name']=p.name
     assert not analyse(p,[row],qty=2)['items'][0]['price_ready']
+
+
+def test_ml_loss_report_accounts_for_required_ten_percent_discount():
+    from decimal import Decimal
+    from app.services.catalogue_matching import catalogue_cost_check
+    p=product(name='Дисплей iPhone 12 GX Hard OLED')
+    audit={'items':[dict(sku=p.sku,id=p.onec_id,source='ml-mos',price_ready=True,quantity='1',active=True,references=[dict(vendor='ML-MOS',wholesale='2350',available=True)])]}
+    result=catalogue_cost_check(audit,[p],{p.onec_id:Decimal(2200)})
+    assert result['losses'][0]['market']=='2350'
+    assert result['losses'][0]['target']=='2110'
+    assert result['losses'][0]['loss']=='90'

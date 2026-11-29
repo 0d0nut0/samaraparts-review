@@ -34,7 +34,7 @@ def source_for(name, category="", verified_sp=False, complete_name=None):
     return "ml-mos" if re.search(r'\b(?:soft|hard)\s*oled\b|\b(?:dd|gx)\b', name, re.I) else "regional"
 
 
-def target_price(current, market, cost, *, direct=False):
+def target_price(current, market, cost, *, direct=False, discount_required=False):
     """Whole ten-ruble selling prices, checked against accounting cost."""
     if market is None or market <= 0:
         return current, "no_market"
@@ -47,13 +47,16 @@ def target_price(current, market, cost, *, direct=False):
     if cost is None or cost <= 0:
         # Owner permits market parity without a verified cost. Do not invent
         # procurement values or a profit estimate; report the missing cost.
-        target, status = rounded_market, "market_unknown_cost"
+        target = (market * Decimal('.9') / 10).to_integral_value(rounding=ROUND_FLOOR) * 10 if discount_required else rounded_market
+        status = "market_unknown_cost"
     else:
         target = (market * Decimal(".9") / 10).to_integral_value(rounding=ROUND_FLOOR) * 10
-        if target < cost:
+        if target < cost and not discount_required:
             target = rounded_market
         # A known loss is reported, not used to keep us above a confirmed rival.
         status = "loss" if target < cost else "market"
+    if target <= 0:
+        return current, 'rounding_below_minimum'
     if current is not None and current <= target:
         return current, "already_lower"
     return target, status
@@ -136,8 +139,19 @@ def cover_terms(text, supplier=False):
     return frozenset(normalize_name(text).split()) - {"с", "в"}
 
 
+def housing_terms(text, supplier=False):
+    if supplier:
+        text = re.sub(r'\(\s*A\d{4,}\s*\)', '', text, flags=re.I)
+    return frozenset(normalize_name(text).split())
+
+
 def chemical_identity(name):
     """Manufacturer, exact product line and usable volume; not a barcode-only match."""
+    volume = re.search(r'(\d+(?:[.,]\d+)?)\s*(мл|л)\b', name, re.I)
+    if (re.search(r'\bизопропанол\b', name, re.I) and re.search(r'абсолютирован', name, re.I)
+            and re.search(r'99[.,]7\s*%', name) and re.search(r'\bпэт\b', name, re.I) and volume):
+        ml = Decimal(volume[1].replace(',', '.')) * (1000 if volume[2].casefold() == 'л' else 1)
+        return ('isopropanol-absolute', Decimal('99.7'), ml, 'pet')
     if not re.search(r'\bsolins\b', name, re.I):
         return None
     line = re.search(r'\b(flux[ -]*off|label[ -]*off|cleaner|degreaser|duster|freezer|isoclean)\b', name, re.I)
@@ -206,6 +220,12 @@ def match_offer(product, matcher, evidence):
             return found[0]
     if hit.product and comparable(product.name, hit.product["name"]):
         return hit.product
+    if not hit.product and normalize_name(product.name).startswith('корпус iphone '):
+        found = [row for row in matcher.term_candidates(product.name, 'housing')
+                 if battery_quality(product.name) == battery_quality(row['name'])
+                 and comparable(product.name, row['name'])]
+        if len(found) == 1:
+            return found[0]
     return None
 
 
@@ -234,13 +254,15 @@ class Offers:
         indexes = getattr(self, "_term_indexes", None)
         if indexes is None:
             indexes = self._term_indexes = {}
-        terms = display_terms if kind == "display" else cover_terms
+        terms = {'display': display_terms, 'cover': cover_terms, 'housing': housing_terms}[kind]
         if kind not in indexes:
             index = defaultdict(set)
             for i, row in enumerate(self.products):
                 if kind == "display" and not row["name"].casefold().startswith(("дисплей ", "дисплейный модуль ")):
                     continue
                 if kind == "cover" and not normalize_name(re.sub(r"(?<=крышка)\s*\(стекло корпуса\)", "", row["name"], flags=re.I)).startswith("задняя крышка iphone "):
+                    continue
+                if kind == 'housing' and not normalize_name(row['name']).startswith('корпус iphone '):
                     continue
                 values = terms(row["name"]) if kind == "display" else terms(row["name"], supplier=True)
                 for term in values:
@@ -272,6 +294,24 @@ def candidates(name, index, evidence):
         if offer:
             matched.append(offer)
     return matched
+
+
+def catalogue_price_candidates(product, audit, index, source):
+    """Reuse today's guarded catalogue identity when accounting names differ."""
+    if (not audit.get('matched') or not audit.get('price_ready')
+            or audit.get('id') != product.onec_id or audit.get('sku') != product.sku
+            or audit.get('full_name') != product.name or audit.get('source') != source):
+        return []
+    allowed = ('ML-MOS',) if source == 'ml-mos' else ('Moba', 'Liberti', 'Профи') if source == 'regional' else ()
+    result = []
+    for ref in audit.get('references', []):
+        if ref.get('vendor') not in allowed or not (ref.get('wholesale') or ref.get('retail')):
+            continue
+        rows = [r for r in index.products if r.get('vendor') == ref['vendor']
+                and r.get('article') == ref.get('article') and r.get('name') == ref.get('name')]
+        if len(rows) == 1 and rows[0] not in result:
+            result.append(rows[0])
+    return result
 
 
 def reviewed_market_ceiling(product, index, source):

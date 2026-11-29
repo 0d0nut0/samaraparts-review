@@ -1,0 +1,75 @@
+from copy import deepcopy
+from types import SimpleNamespace
+import pytest
+from app.services.competitive_pricing import Offers, catalogue_price_candidates
+from app.services.catalogue_matching import reviewed_housing_alias
+
+
+def fixture():
+    p=SimpleNamespace(sku='ours',onec_id='guid',name='Корпус iPhone 12 (Белый) - OEM')
+    quote=dict(article='body',vendor='Moba',name='Корпус для iPhone 12 (1 Sim) Белый - Премиум',wholesale=100,retail=120)
+    audit=dict(id='guid',sku='ours',full_name=p.name,source='regional',matched=True,price_ready=True,references=[dict(quote)])
+    return p,quote,audit
+
+
+def test_current_guarded_catalogue_quote_can_be_used_by_price_publication():
+    p,q,a=fixture()
+    assert catalogue_price_candidates(p,a,Offers([q]),'regional')==[q]
+
+
+@pytest.mark.parametrize('field,value',[('id','wrong'),('sku','wrong'),('full_name','changed'),('source','sota'),('matched',False),('price_ready',False)])
+def test_identity_drift_or_unconfirmed_catalogue_match_cannot_set_prices(field,value):
+    p,q,a=fixture();a[field]=value
+    assert not catalogue_price_candidates(p,a,Offers([q]),'regional')
+
+
+def test_deleted_changed_ambiguous_or_wrong_policy_quote_is_not_reused():
+    p,q,a=fixture()
+    for rows in [[],[dict(q,name=q['name']+' changed')],[q,q],[dict(q,vendor='Sota')]]:
+        assert not catalogue_price_candidates(p,a,Offers(rows),'regional')
+    a['source']='ml-mos'
+    assert not catalogue_price_candidates(p,a,Offers([q]),'ml-mos')
+    q['vendor']='ML-MOS';a['references']=[q]
+    assert catalogue_price_candidates(p,a,Offers([q]),'ml-mos')==[q]
+
+
+def test_owners_oem_to_premium_housing_alias_retains_model_colour_and_grade():
+    p,q,a=fixture();row=dict(name=p.name,moba_name=q['name'],quality='premium full')
+    assert reviewed_housing_alias(row)==q['name']
+    for wrong in [dict(row,quality='copy'),dict(row,moba_name=q['name'].replace('12','12 Pro')),dict(row,moba_name=q['name'].replace('Белый','Черный')),dict(row,name=p.name.replace('OEM','OR100% (SP)')),dict(row,moba_name=q['name']+' снятый')]:
+        assert reviewed_housing_alias(wrong) is None
+
+
+def test_verified_oled_quality_does_not_substitute_kelai_with_gx_or_ku(monkeypatch):
+    from app.services import catalogue_matching as service
+    p=SimpleNamespace(sku='ours',onec_id='guid',name='Дисплей в сборе с тачскрином для iPhone 12 Pro Max (Черный) - Soft OLED',id=1,category_id=1,prices_locked=False,wholesale_locked=False,retail_locked=False)
+    legacy=dict(sku='ours',name=p.name,print_name='ДМ 12 Pro Max Soft',quality='Soft Oled Kelai')
+    monkeypatch.setattr(service,'legacy_names',lambda:{'ours':legacy})
+    q=dict(article='ku',vendor='ML-MOS',name=p.name+' KU',wholesale=2000,retail=2500,meta={'available':True})
+    result=service.match_catalogue([p],{},{1:1},{'ours':{'onec_id':'guid'}},{},{},Offers([]),Offers([q]),{},lambda x:x.name,print_names={'guid':{'Description':p.name,'НаименованиеПолное':legacy['print_name']}})
+    assert not result['items'][0]['price_ready']
+    q['name']=p.name+' Kelai'
+    result=service.match_catalogue([p],{},{1:1},{'ours':{'onec_id':'guid'}},{},{},Offers([]),Offers([q]),{},lambda x:x.name,print_names={'guid':{'Description':p.name,'НаименованиеПолное':legacy['print_name']}})
+    assert result['items'][0]['price_ready']
+
+
+def test_private_parts_series_uses_worksheet_one_to_one_grade_without_losing_hz():
+    from app.services.catalogue_matching import reviewed_display_alias
+    row=dict(name='Дисплей iPhone 13 Pro (Черный) - SOFT OLED (качество Партс) (120Гц)',quality='Soft OLED 1:1')
+    alias=reviewed_display_alias(row)
+    assert 'Партс' not in alias and '1:1' in alias and '120Гц' in alias
+    assert reviewed_display_alias(dict(row,quality='Soft OLED')) is None
+
+
+def test_old_verified_sota_private_label_can_use_the_same_explicit_series():
+    from app.services.catalogue_matching import reviewed_display_alias
+    alias=reviewed_display_alias(dict(name='Дисплей iPhone 14 Pro Max (Черный) - Soft OLED (качество Sota) (120Гц)',quality='Soft OLED 1:1'))
+    assert 'Sota' not in alias and '1:1' in alias and '120Гц' in alias
+
+
+def test_reviewed_assembled_cover_alias_retains_model_and_bundle():
+    from app.services.catalogue_matching import reviewed_cover_alias
+    row=dict(name='Задняя крышка для iPhone 15 Pro (Натуральный титановый) - Премиум в сборе',moba_name='Задняя крышка для iPhone 15 Pro в сборе со стеклом камеры Серый (стекло, логотип) - Премиум',quality='orig full')
+    assert reviewed_cover_alias(row)==row['moba_name']
+    for bad in [dict(row,quality='copy'),dict(row,moba_name=row['moba_name'].replace('15 Pro','15 Pro Max')),dict(row,name=row['name'].replace('в сборе','с широким вырезом'))]:
+        assert reviewed_cover_alias(bad) is None

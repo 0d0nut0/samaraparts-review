@@ -25,6 +25,7 @@ from app.services.competitive_pricing import (
     match_offer,
     candidates,
     reviewed_market_ceiling,
+    catalogue_price_candidates,
 )
 from app.services.onec_lock import sync_lock
 from app.services.onec_odata import OneCClient, changed_price_rows
@@ -170,6 +171,12 @@ def sources():
             ) - stamp <= timedelta(hours=24):
                 raise ValueError("Устаревший прайс конкурентов")
             for row in feed["offers"]:
+                try:
+                    observed = datetime.fromisoformat(row.get('observed_at', feed['observed_at']))
+                    if observed.tzinfo is None or not timedelta(0) <= datetime.now(timezone.utc) - observed <= timedelta(hours=24):
+                        continue
+                except (ValueError, TypeError):
+                    continue
                 if (
                     row["vendor"] not in ("Liberti", "Профи", "ML-MOS")
                     or not row.get("article")
@@ -260,7 +267,7 @@ def signature(product, qty):
     return sha256(
         json.dumps(
             [
-                "2026-11-29-enhanced-battery-market-ceiling",
+                "2026-11-29-reuse-verified-catalogue-quotes",
                 product.name,
                 full_name(product),
                 product.onec_id,
@@ -366,6 +373,8 @@ def execute(force=False, apply=False):
             summary["source_rows"] = {
                 "regional": len(regional.products),
                 "sota_names": len(sota),
+                "ml_mos": len(ml.products),
+                "ml_mos_catalogue": len(ml.catalogue().products),
             }
             from app.services.catalogue_matching import match_catalogue
             match_path = FOLDER / 'catalogue-matches.json'
@@ -443,13 +452,17 @@ def execute(force=False, apply=False):
                                 if len(confirmed) == 1:
                                     pair, available = confirmed[0]
                     else:
-                        matches = candidates(
+                        matches = [] if source == 'ml-mos' else candidates(
                             SimpleNamespace(
                                 name=full_name(p), onec_id=p.onec_id, sku=p.sku
                             ),
                             ml if source == 'ml-mos' else regional,
                             saved,
                         )
+                        if not matches:
+                            matches = catalogue_price_candidates(
+                                SimpleNamespace(name=full_name(p), onec_id=p.onec_id, sku=p.sku),
+                                catalogue_by_sku.get(p.sku, {}), ml if source == 'ml-mos' else regional, source)
                         if not matches:
                             ceiling = reviewed_market_ceiling(SimpleNamespace(name=full_name(p), onec_id=p.onec_id, sku=p.sku), regional, source)
                             if ceiling:
@@ -509,7 +522,7 @@ def execute(force=False, apply=False):
                         old = selling_price(old)
                         market = D(str(value)) if value is not None else None
                         target, status = target_price(
-                            old, market, costs.get(p.onec_id), direct=source == "sota"
+                            old, market, costs.get(p.onec_id), direct=source == "sota", discount_required=source == 'ml-mos'
                         )
                         statuses[tier] = status
                         if status == "loss" and tier == "wholesale":
