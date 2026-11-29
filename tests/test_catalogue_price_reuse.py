@@ -88,3 +88,26 @@ def test_allowed_price_alias_is_checked_before_sota_identity_fallback(monkeypatc
     row=result['items'][0]
     assert row['price_ready'] and row['references'][0]['vendor']=='Moba'
     assert catalogue_price_candidates(p,row,Offers([q]),'regional')==[q]
+
+
+def test_reviewed_pro_max_typo_only_matches_current_sku_and_narrow_premium(monkeypatch):
+    import json
+    from pathlib import Path
+    from app.services import catalogue_matching as service
+    legacy=next(r for r in json.loads((Path(__file__).resolve().parents[1]/'deploy/catalog_aliases.json').read_text()) if r['sku']=='2000000018294')
+    alias=service.reviewed_cover_alias(legacy)
+    assert '13 Pro Max Серый' in alias and 'узкий вырез' in alias
+    p=SimpleNamespace(sku=legacy['sku'],onec_id='guid',name=legacy['name'],id=1,category_id=1,prices_locked=False,wholesale_locked=False,retail_locked=False)
+    monkeypatch.setattr(service,'legacy_names',lambda:{p.sku:legacy})
+    q=dict(article='BTC-PMIPRM130-GY-NRW-OR',vendor='Moba',name=alias.replace('13 Pro Max','13 Pro Max (A2645)'),wholesale=290,retail=350,meta={'available':False,'allow_catalogue_quote':True})
+    printed={'guid':{'Description':p.name,'НаименованиеПолное':legacy['print_name']}}
+    def run(rows):
+        return service.match_catalogue([p],{},{1:1},{p.sku:{'onec_id':'guid'}},{},{},Offers(rows),Offers([]),{},lambda x:x.name,print_names=printed)['items'][0]
+    row=run([q]);assert row['price_ready'] and row['references'][0]['benchmark_without_stock']
+    assert catalogue_price_candidates(p,row,Offers([q]),'regional')==[q]
+    for name in [q['name'].replace('Pro Max','Pro'),q['name'].replace('узкий','широкий'),q['name'].replace('Премиум','Копия')]:
+        assert not run([dict(q,name=name)])['price_ready']
+    for field,value in [('sku','other'),('quality','copy'),('print_name','changed'),('name',p.name+' в сборе')]:
+        assert service.reviewed_cover_alias(dict(legacy,**{field:value})) is None
+    printed['guid']['НаименованиеПолное']='changed'
+    assert not run([q])['price_ready']

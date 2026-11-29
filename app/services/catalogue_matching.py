@@ -80,6 +80,15 @@ def reviewed_display_alias(legacy):
 
 def reviewed_cover_alias(legacy):
     name, alias = legacy.get('name', ''), legacy.get('moba_name', '')
+    # Worksheet row 3699 omitted Max in its supplier name. The own SKU and
+    # current 1C print name both identify 13 Pro Max; preserve its explicit
+    # narrow camera opening and Premium grade, not the wide monolithic cover.
+    if (legacy.get('sku') == '2000000018294'
+            and name == 'Задняя крышка для iPhone 13 Pro Max (Черный) - Премиум'
+            and legacy.get('print_name') == 'Задняя крышка iPhone 13 Pro Max (Черный) - Прем'
+            and legacy.get('quality') == 'orig'
+            and alias == 'Задняя крышка для iPhone 13 Pro Серый (стекло, узкий вырез под камеру, логотип) - Премиум'):
+        return alias.replace('iPhone 13 Pro Серый', 'iPhone 13 Pro Max Серый')
     if (legacy.get('quality', '').casefold().strip() == 'orig full'
             and name.casefold().startswith('задняя крышка ')
             and alias.casefold().startswith('задняя крышка ')
