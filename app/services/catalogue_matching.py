@@ -9,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from types import SimpleNamespace
 
-from app.services.competitive_pricing import Offers, candidates, locked, source_for, same_conditions, comparable, reviewed_market_ceiling, target_price
+from app.services.competitive_pricing import Offers, candidates, locked, source_for, same_conditions, comparable, reviewed_market_ceiling, target_price, display_terms
 from app.services.price_matching import identity_conflicts, battery_codes, normalize_name
 from app.services.service_original import part_key
 from app.services.sp_offers import norm, FEED
@@ -63,9 +63,36 @@ def reviewed_housing_alias(legacy):
     return None
 
 
+def display_hardware_codes(name, *, first_only=False):
+    codes = []
+    for group in re.findall(r'\(([^)]+)\)', name):
+        parts = group.split('/')[:1] if first_only else group.split('/')
+        for part in parts:
+            code = part.strip()
+            if re.fullmatch(r'(?=[A-Za-z0-9-]*\d)[A-Za-z][A-Za-z0-9-]{2,20}', code):
+                codes.append(code)
+    return codes
+
+
 def reviewed_display_alias(legacy):
     """Preserve the owner's explicit OLED brand/series from the worksheet."""
     name, quality = legacy.get('name', ''), legacy.get('quality', '')
+    alias = legacy.get('moba_name', '')
+    if (quality.casefold() in ('original', 'original with frame')
+            and name.casefold().startswith(('дисплей ', 'дисплейный модуль '))
+            and alias.casefold().startswith('дисплей ')
+            and re.search(r'\bOR\b', name, re.I)
+            and re.search(r'\bOR\b', alias, re.I)
+            and display_terms(alias) - {'безрамки'} <= display_terms(name)
+            and comparable(name, alias)):
+        # This is a current-GUID/print-name verified owner mapping. Keep the
+        # supplied model list, original grade and frame configuration intact.
+        # Retain explicit hardware codes from 1C even if an old supplier alias
+        # omitted them. A BG7n module must not become KJ5 merely through grammar.
+        for code in display_hardware_codes(name, first_only=True):
+            if code.casefold() not in alias.casefold():
+                alias += ' (' + code + ')'
+        return alias
     if not name.casefold().startswith('дисплей ') or not re.search(r'\b(?:soft|hard)\s*oled\b', quality, re.I):
         return None
     marks = re.findall(r'\b(?:kelai|ruiju|dd|gx)\b|1:1', quality, re.I)
@@ -166,9 +193,9 @@ def match_catalogue(products, categories, quantities, policies, evidence, sp,
                 if re.search(r'\bпартс\b', alias, re.I):
                     aliases.append(re.sub(r'(?:качество\s+)?\bпартс\b', 'качество Sota', alias, flags=re.I))
         aliases = list(dict.fromkeys(aliases))
-        display_alias = reviewed_display_alias(legacy) if source == 'ml-mos' else None
+        display_alias = reviewed_display_alias(legacy) if source in ('ml-mos', 'regional') else None
         if display_alias:
-            aliases = [display_alias]
+            aliases = [display_alias] if source == 'ml-mos' else list(dict.fromkeys([*aliases, display_alias]))
         sig = digest([14, p.onec_id, aliases, source, saved.get('moba_name'),
                       saved.get('competitive'), binding, revision])
         prior = cached.get(p.sku, {})
@@ -199,6 +226,10 @@ def match_catalogue(products, categories, quantities, policies, evidence, sp,
                     for alias in aliases:
                         product = SimpleNamespace(name=alias, onec_id=p.onec_id, sku=p.sku)
                         hits = candidates(product, index, saved if alias == name or alias == legacy.get('name') else {})
+                        if display_alias:
+                            hits = [hit for hit in hits if comparable(display_alias, hit['name'])]
+                            required_codes = {c.casefold().replace('-', '') for c in display_hardware_codes(display_alias, first_only=True)}
+                            hits = [hit for hit in hits if required_codes <= {c.casefold().replace('-', '') for c in display_hardware_codes(hit['name'])}]
                         if index is ml_reference:
                             marks = ml_series(alias)
                             hits = [hit for hit in hits if marks and marks == ml_series(hit['name'])]

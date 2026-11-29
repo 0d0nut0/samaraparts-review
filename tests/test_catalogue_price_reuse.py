@@ -111,3 +111,22 @@ def test_reviewed_pro_max_typo_only_matches_current_sku_and_narrow_premium(monke
         assert service.reviewed_cover_alias(dict(legacy,**{field:value})) is None
     printed['guid']['НаименованиеПолное']='changed'
     assert not run([q])['price_ready']
+
+
+def test_owner_original_display_alias_preserves_grade_frame_and_device(monkeypatch):
+    from app.services import catalogue_matching as service
+    legacy=dict(sku='ours',name='Дисплейный модуль для Huawei Honor 10X Lite/P Smart 2021/Y7a 2020 (DNN-LX9) (Черный) - OR',print_name='ДМ Honor 10X Lite - OR',quality='Original',moba_name='Дисплей для Huawei Honor 10X Lite/P Smart 2021 + тач Черный - OR')
+    assert service.reviewed_display_alias(legacy)==legacy['moba_name']+' (DNN-LX9)'
+    p=SimpleNamespace(sku='ours',onec_id='guid',name=legacy['name'],id=1,category_id=1,prices_locked=True,wholesale_locked=True,retail_locked=True)
+    monkeypatch.setattr(service,'legacy_names',lambda:{p.sku:legacy})
+    printed={'guid':{'Description':p.name,'НаименованиеПолное':legacy['print_name']}}
+    quote=dict(article='original',vendor='Moba',name='Дисплей для Huawei Honor 10X Lite/P Smart 2021 (DNN-LX9/PPA-LX1) в сборе с тачскрином Черный - OR (Full HD, 300 Кд/м², 60 Гц)',wholesale=960,retail=1200,meta={'available':True})
+    def run(q):
+        return service.match_catalogue([p],{},{1:1},{'ours':{'onec_id':'guid'}},{},{},Offers([q]),Offers([]),{},lambda x:x.name,print_names=printed)['items'][0]
+    row=run(quote);assert row['price_ready'] and row['wholesale_locked'] and row['retail_locked']
+    for name in [quote['name'].replace('OR (','Оптима ('),quote['name'].replace('в сборе с тачскрином','модуль с рамкой'),quote['name'].replace('Черный','Белый'),quote['name'].replace('DNN-LX9','ZZZ-LX9')]:
+        assert not run(dict(quote,name=name))['price_ready']
+    for bad in [dict(legacy,quality='copy'),dict(legacy,moba_name=legacy['moba_name']+' снятый'),dict(legacy,moba_name=legacy['moba_name'].replace('OR','OLED')),dict(legacy,moba_name=legacy['moba_name'].replace('10X Lite/P Smart 2021','10 Lite'))]:
+        assert service.reviewed_display_alias(bad) is None
+    printed['guid']['НаименованиеПолное']='changed'
+    assert not run(quote)['price_ready']

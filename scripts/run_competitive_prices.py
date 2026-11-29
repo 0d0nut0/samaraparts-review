@@ -452,17 +452,12 @@ def execute(force=False, apply=False):
                                 if len(confirmed) == 1:
                                     pair, available = confirmed[0]
                     else:
-                        matches = [] if source == 'ml-mos' else candidates(
-                            SimpleNamespace(
-                                name=full_name(p), onec_id=p.onec_id, sku=p.sku
-                            ),
-                            ml if source == 'ml-mos' else regional,
-                            saved,
-                        )
-                        if not matches:
-                            matches = catalogue_price_candidates(
-                                SimpleNamespace(name=full_name(p), onec_id=p.onec_id, sku=p.sku),
-                                catalogue_by_sku.get(p.sku, {}), ml if source == 'ml-mos' else regional, source)
+                        # Reuse the fresh, guarded catalogue decision, including
+                        # verified worksheet frame/quality information. A second
+                        # raw-name search must not bypass those constraints.
+                        matches = catalogue_price_candidates(
+                            SimpleNamespace(name=full_name(p), onec_id=p.onec_id, sku=p.sku),
+                            catalogue_by_sku.get(p.sku, {}), ml if source == 'ml-mos' else regional, source)
                         if not matches:
                             ceiling = reviewed_market_ceiling(SimpleNamespace(name=full_name(p), onec_id=p.onec_id, sku=p.sku), regional, source)
                             if ceiling:
