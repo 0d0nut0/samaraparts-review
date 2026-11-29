@@ -24,6 +24,7 @@ from app.services.competitive_pricing import (
     target_price,
     match_offer,
     candidates,
+    reviewed_market_ceiling,
 )
 from app.services.onec_lock import sync_lock
 from app.services.onec_odata import OneCClient, changed_price_rows
@@ -259,7 +260,7 @@ def signature(product, qty):
     return sha256(
         json.dumps(
             [
-                "2026-11-29-confirmed-graphite-covers",
+                "2026-11-29-enhanced-battery-market-ceiling",
                 product.name,
                 full_name(product),
                 product.onec_id,
@@ -449,6 +450,10 @@ def execute(force=False, apply=False):
                             ml if source == 'ml-mos' else regional,
                             saved,
                         )
+                        if not matches:
+                            ceiling = reviewed_market_ceiling(SimpleNamespace(name=full_name(p), onec_id=p.onec_id, sku=p.sku), regional, source)
+                            if ceiling:
+                                matches = [ceiling]
                         if matches:
                             offer = min(
                                 matches,
@@ -562,6 +567,7 @@ def execute(force=False, apply=False):
                                 name=full_name(p),
                                 article=offer["article"] if offer else None,
                                 supplier_name=offer["name"] if offer else None,
+                                comparison_kind=offer.get('meta', {}).get('comparison_kind', 'equivalent') if offer else None,
                                 source=source,
                                 status=statuses,
                                 available=available,

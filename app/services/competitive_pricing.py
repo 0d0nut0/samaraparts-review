@@ -165,7 +165,7 @@ def match_offer(product, matcher, evidence):
         if len(hits) == 1:
             return hits[0]
     previous = evidence.get("competitive", {})
-    if previous.get("name") == product.name:
+    if previous.get("name") == product.name and previous.get('comparison_kind') != 'commercial_ceiling':
         article = previous.get("article")
         candidates = [r for r in matcher.products if r["article"] == article]
         if len(candidates) == 1 and candidates[0]["name"] == previous.get(
@@ -272,6 +272,30 @@ def candidates(name, index, evidence):
         if offer:
             matched.append(offer)
     return matched
+
+
+def reviewed_market_ceiling(product, index, source):
+    """Specific owner-directed market ceiling, separate from exact part identity.
+
+    29.11: owner identified this Sota enhanced battery and requires Samara
+    Moba/Profi pricing. Its photo implies 3680 mAh; the Moba enhanced benchmark
+    explicitly says 3510 mAh. Neither capacity nor manufacturer is overwritten.
+    Only a fresh quote already admitted by the normal regional loader is used.
+    """
+    if (source != 'regional'
+            or product.sku != '2000000027784'
+            or product.onec_id != '5d4d9d92-e704-11f1-a2af-00155d01c829'
+            or normalize_name(product.name) != normalize_name('Аккумулятор для Apple Iphone 11 усиленный ориг')):
+        return None
+    expected = 'Аккумулятор для iPhone 11 - Battery Collection - усиленная 3510 mAh'
+    rows = [r for r in index.products if r.get('vendor') == 'Moba'
+            and r.get('article') == 'BTT-PMIG110-HC' and r.get('name') == expected]
+    if len(rows) != 1:
+        return None
+    row = rows[0]
+    return {**row, 'meta': {**row.get('meta', {}), 'comparison_kind': 'commercial_ceiling',
+            'comparison_note': 'Усиленный АКБ iPhone 11: ценовой потолок по распоряжению владельца; ёмкости не приравниваются',
+            'identity_source': 'https://sota78.ru/catalog/akkumulyatory/iphone/_apple_iphone_11_sota_2/'}}
 
 
 def enqueue():
