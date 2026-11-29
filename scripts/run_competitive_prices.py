@@ -259,7 +259,7 @@ def signature(product, qty):
     return sha256(
         json.dumps(
             [
-                "2026-11-28-catalogue-moba-prices-approved",
+                "2026-11-29-confirmed-graphite-covers",
                 product.name,
                 full_name(product),
                 product.onec_id,

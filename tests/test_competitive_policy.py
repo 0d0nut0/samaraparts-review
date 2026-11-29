@@ -200,3 +200,25 @@ def test_profi_cover_wording_keeps_model_colour_quality_and_camera_cutout():
         assert not candidates(product, Offers([dict(offer,name=wrong)]), {})
     body=SimpleNamespace(name='Корпус для iPhone 14 Pro Max (Белый)',onec_id='test',sku='test')
     assert not candidates(body,Offers([offer]),{})
+
+
+def test_confirmed_graphite_colour_is_scoped_to_iphone_13_pro_covers():
+    from app.services.competitive_pricing import Offers, candidates
+    for model, code in [('13 Pro', 'A2640'), ('13 Pro Max', 'A2645')]:
+        product = SimpleNamespace(name=f'Задняя крышка для iPhone {model} (Черный) - с широким вырезом', onec_id='test', sku='test')
+        offer = dict(article='graphite', vendor='Профи', name=f'Задняя крышка (стекло корпуса) для iPhone {model} ({code}) графитовая (логотип, широкий вырез под камеру)')
+        assert candidates(product, Offers([offer]), {}) == [offer]
+        for wrong in [offer['name'].replace('графитовая', 'синяя'), offer['name'].replace('широкий', 'узкий'), offer['name'] + ' Премиум', offer['name'].replace(model, '12 Pro')]:
+            assert not candidates(product, Offers([dict(offer, name=wrong)]), {})
+    product.name = 'Задняя крышка для iPhone 12 Pro (Черный) - с широким вырезом'
+    assert not candidates(product, Offers([dict(offer, name=offer['name'].replace('13 Pro Max', '12 Pro'))]), {})
+    product.name = 'Корпус для iPhone 13 Pro Max (Черный)'
+    assert not candidates(product, Offers([offer]), {})
+
+
+def test_spreadsheet_supplier_alias_cannot_change_pro_max_to_pro():
+    from app.services.competitive_pricing import Offers, candidates
+    product = SimpleNamespace(name='Задняя крышка для iPhone 13 Pro Max (Черный) - Премиум', onec_id='test', sku='2000000018294')
+    wrong = 'Задняя крышка для iPhone 13 Pro Серый (стекло, узкий вырез под камеру, логотип) - Премиум'
+    offer = dict(article='wrong-pro', vendor='Moba', name=wrong)
+    assert not candidates(product, Offers([offer]), {'moba_name': wrong})

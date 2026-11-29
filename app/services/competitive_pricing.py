@@ -76,7 +76,15 @@ def same_conditions(name, candidate):
     )
 
 
+def confirmed_cover_colour(name):
+    """Owner confirmed 29.11: Parts black 13 Pro/Pro Max covers are graphite."""
+    if re.search(r'^задняя крышка\b.*\biphone\s+13\s+pro\b', name, re.I):
+        return re.sub(r'\bграфит(?:овая|овый)?\b', 'Черный', name, flags=re.I)
+    return name
+
+
 def comparable(name, candidate):
+    name, candidate = confirmed_cover_colour(name), confirmed_cover_colour(candidate)
     # Critical production characteristics must survive every synonym expansion.
     if not same_conditions(name, candidate) or bool(re.search(r'\bnote\b', name, re.I)) != bool(re.search(r'\bnote\b', candidate, re.I)):
         return False
@@ -117,6 +125,7 @@ def display_terms(text):
 
 
 def cover_terms(text, supplier=False):
+    text = confirmed_cover_colour(text)
     text = re.sub(r"(?<=крышка)\s*\(стекло корпуса\)", "", text, flags=re.I)
     text = re.sub(r"\bбелая\b", "белый", text, flags=re.I)
     text = re.sub(r"\bзолото\b", "золотой", text, flags=re.I)
