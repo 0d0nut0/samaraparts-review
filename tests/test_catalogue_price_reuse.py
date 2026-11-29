@@ -130,3 +130,19 @@ def test_owner_original_display_alias_preserves_grade_frame_and_device(monkeypat
         assert service.reviewed_display_alias(bad) is None
     printed['guid']['НаименованиеПолное']='changed'
     assert not run(quote)['price_ready']
+
+
+@pytest.mark.parametrize('name,alias,supplier',[
+    ('Samsung A022G (A02)','Samsung A022G (A02)','Samsung Galaxy A02 (A022G)'),
+    ('Tecno Spark 7 (KF6N)/Infinix Hot 10i (X659B)','Tecno Spark 7','Tecno Spark 7 (KF6n)'),
+    ('Infinix Hot 30 4G (X6831)','Infinix Hot 30 4G','Infinix Hot 30 4G (X6831)'),
+])
+def test_original_device_codes_remain_valid_when_marketing_name_or_compatibility_is_shorter(monkeypatch,name,alias,supplier):
+    from app.services import catalogue_matching as service
+    own='Дисплей в сборе с тачскрином для '+name+' (Черный) - OR'
+    legacy=dict(sku='ours',name=own,print_name='Current original',quality='Original',moba_name='Дисплей для '+alias+' + тач Черный - OR')
+    p=SimpleNamespace(sku='ours',onec_id='guid',name=own,id=1,category_id=1,prices_locked=True,wholesale_locked=True,retail_locked=True)
+    monkeypatch.setattr(service,'legacy_names',lambda:{p.sku:legacy})
+    quote=dict(article='verified',vendor='Moba',name='Дисплей для '+supplier+' в сборе с тачскрином Черный - OR',wholesale=750,retail=900,meta={'available':True})
+    row=service.match_catalogue([p],{},{1:1},{'ours':{'onec_id':'guid'}},{},{},Offers([quote]),Offers([]),{},lambda x:x.name,print_names={'guid':{'Description':own,'НаименованиеПолное':legacy['print_name']}})['items'][0]
+    assert row['price_ready']

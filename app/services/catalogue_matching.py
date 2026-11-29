@@ -89,7 +89,7 @@ def reviewed_display_alias(legacy):
         # supplied model list, original grade and frame configuration intact.
         # Retain explicit hardware codes from 1C even if an old supplier alias
         # omitted them. A BG7n module must not become KJ5 merely through grammar.
-        for code in display_hardware_codes(name, first_only=True):
+        for code in display_hardware_codes(name, first_only=True)[:1]:
             if code.casefold() not in alias.casefold():
                 alias += ' (' + code + ')'
         return alias
@@ -196,7 +196,7 @@ def match_catalogue(products, categories, quantities, policies, evidence, sp,
         display_alias = reviewed_display_alias(legacy) if source in ('ml-mos', 'regional') else None
         if display_alias:
             aliases = [display_alias] if source == 'ml-mos' else list(dict.fromkeys([*aliases, display_alias]))
-        sig = digest([14, p.onec_id, aliases, source, saved.get('moba_name'),
+        sig = digest([15, p.onec_id, aliases, source, saved.get('moba_name'),
                       saved.get('competitive'), binding, revision])
         prior = cached.get(p.sku, {})
         if prior.get('match_signature') == sig:
@@ -228,8 +228,8 @@ def match_catalogue(products, categories, quantities, policies, evidence, sp,
                         hits = candidates(product, index, saved if alias == name or alias == legacy.get('name') else {})
                         if display_alias:
                             hits = [hit for hit in hits if comparable(display_alias, hit['name'])]
-                            required_codes = {c.casefold().replace('-', '') for c in display_hardware_codes(display_alias, first_only=True)}
-                            hits = [hit for hit in hits if required_codes <= {c.casefold().replace('-', '') for c in display_hardware_codes(hit['name'])}]
+                            required_codes = {c.casefold().replace('-', '') for c in display_hardware_codes(display_alias, first_only=True)[:1]}
+                            hits = [hit for hit in hits if required_codes <= {c.replace('-', '') for c in re.findall(r'\b[a-z][a-z0-9]*(?:-[a-z0-9]+)*\b', hit['name'].casefold())}]
                         if index is ml_reference:
                             marks = ml_series(alias)
                             hits = [hit for hit in hits if marks and marks == ml_series(hit['name'])]
