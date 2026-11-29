@@ -26,6 +26,7 @@ from app.services.competitive_pricing import (
     candidates,
     reviewed_market_ceiling,
     catalogue_price_candidates,
+    owner_price_hold,
 )
 from app.services.onec_lock import sync_lock
 from app.services.onec_odata import OneCClient, changed_price_rows
@@ -331,6 +332,9 @@ def execute(force=False, apply=False):
             from app.services.catalogue_matching import verified_legacy_name
             from app.services.service_original import part_key
             for p in products:
+                if owner_price_hold(p):
+                    counts['owner_manual_pending'] += 1
+                    continue
                 printed = printed_names.get(p.onec_id, {})
                 complete_name = printed.get('НаименованиеПолное') if printed.get('Description') in (full_name(p), p.name) else None
                 legacy = verified_legacy_name(p, full_name(p), printed, policies.get(p.sku, {}))

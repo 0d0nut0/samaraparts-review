@@ -1,5 +1,5 @@
 {
-  "observed_at": "2026-11-29T11:10:40.159408+00:00",
+  "observed_at": "2026-11-29T12:23:45.136662+00:00",
   "currency": "RUB",
   "tax_basis": "same_as_parts",
   "collection": "Manually reviewed visible Samara wholesale/retail offers; not an automated Poisk123 scraper",
@@ -769,6 +769,438 @@
       "observed_at": "2026-11-29T11:10:40.159408+00:00",
       "meta": {
         "source": "Visible Poisk123 Samara row; OPT 280, retail 340",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5230846",
+      "name": "Аккумулятор для iPhone 8 (1821 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 635,
+      "retail": 790,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5230846/2284/?search=iphone+foxconn&k=d87c6aee",
+      "meta": {
+        "raw_name": "АКБ для iPhone 8 (1821 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5233424",
+      "name": "Аккумулятор для iPhone 7 (1960 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 660,
+      "retail": 820,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5233424/2284/?search=iphone+foxconn&k=5ce89b77",
+      "meta": {
+        "raw_name": "АКБ для iPhone 7 (1960 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5141658",
+      "name": "Аккумулятор для iPhone SE 2020 (1821 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 690,
+      "retail": 860,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5141658/2284/?search=iphone+foxconn&k=5c389e32",
+      "meta": {
+        "raw_name": "АКБ для iPhone SE 2020 (1821 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5000935",
+      "name": "Аккумулятор для iPhone 12 mini (2227 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 790,
+      "retail": 980,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5000935/2284/?search=iphone+foxconn&k=9da772ce",
+      "meta": {
+        "raw_name": "АКБ для iPhone 12 mini (2227 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5000948",
+      "name": "Аккумулятор для iPhone XR (2942 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 860,
+      "retail": 1020,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5000948/2284/?search=iphone+foxconn&k=54534b74",
+      "meta": {
+        "raw_name": "АКБ для iPhone XR (2942 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5000937",
+      "name": "Аккумулятор для iPhone 12/12 Pro (2815 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 990,
+      "retail": 1175,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5000937/2284/?search=iphone+foxconn&k=999151c1",
+      "meta": {
+        "raw_name": "АКБ для iPhone 12/12 Pro (2815 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5274636",
+      "name": "Аккумулятор для iPhone 13 Mini (2406 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 995,
+      "retail": 1235,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5274636/2284/?search=iphone+foxconn&k=33b43da6",
+      "meta": {
+        "raw_name": "АКБ для iPhone 13 Mini (2406 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5000938",
+      "name": "Аккумулятор для iPhone 13 (3227 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1055,
+      "retail": 1250,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5000938/2284/?search=iphone+foxconn&k=a4859067",
+      "meta": {
+        "raw_name": "АКБ для iPhone 13 (3227 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5000933",
+      "name": "Аккумулятор для iPhone 11 (3110 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1050,
+      "retail": 1250,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5000933/2284/?search=iphone+foxconn&k=4152e196",
+      "meta": {
+        "raw_name": "АКБ для iPhone 11 (3110 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5000947",
+      "name": "Аккумулятор для iPhone X (2716 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1105,
+      "retail": 1315,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5000947/2284/?search=iphone+foxconn&k=dfd9d34c",
+      "meta": {
+        "raw_name": "АКБ для iPhone X (2716 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5073660",
+      "name": "Аккумулятор для iPhone XS (2658 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1150,
+      "retail": 1435,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5073660/2284/?search=iphone+foxconn&k=68aac570",
+      "meta": {
+        "raw_name": "АКБ для iPhone XS (2658 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5073662",
+      "name": "Аккумулятор для iPhone XS Max (3174 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1160,
+      "retail": 1445,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5073662/2284/?search=iphone+foxconn&k=0d163c9a",
+      "meta": {
+        "raw_name": "АКБ для iPhone XS Max (3174 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5000941",
+      "name": "Аккумулятор для iPhone 14 (3279 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1185,
+      "retail": 1475,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5000941/2284/?search=iphone+foxconn&k=60ad2dab",
+      "meta": {
+        "raw_name": "АКБ для iPhone 14 (3279 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5000932",
+      "name": "Аккумулятор для iPhone 11 Pro (3046 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1205,
+      "retail": 1500,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5000932/2284/?search=iphone+foxconn&k=915d6d7f",
+      "meta": {
+        "raw_name": "АКБ для iPhone 11 Pro (3046 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5000934",
+      "name": "Аккумулятор для iPhone 11 Pro Max (3969 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1255,
+      "retail": 1555,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5000934/2284/?search=iphone+foxconn&k=39f535a2",
+      "meta": {
+        "raw_name": "АКБ для iPhone 11 Pro Max (3969 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5000936",
+      "name": "Аккумулятор для iPhone 12 Pro Max (3687 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1315,
+      "retail": 1635,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5000936/2284/?search=iphone+foxconn&k=657f9c49",
+      "meta": {
+        "raw_name": "АКБ для iPhone 12 Pro Max (3687 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5000944",
+      "name": "Аккумулятор для iPhone 15 (3349 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1320,
+      "retail": 1645,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5000944/2284/?search=iphone+foxconn&k=8cdf9bbe",
+      "meta": {
+        "raw_name": "АКБ для iPhone 15 (3349 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5000939",
+      "name": "Аккумулятор для iPhone 13 Pro (3095 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1345,
+      "retail": 1670,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5000939/2284/?search=iphone+foxconn&k=df4e4bfd",
+      "meta": {
+        "raw_name": "АКБ для iPhone 13 Pro (3095 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5000942",
+      "name": "Аккумулятор для iPhone 14 Pro (3200 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1465,
+      "retail": 1735,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5000942/2284/?search=iphone+foxconn&k=cd08c80b",
+      "meta": {
+        "raw_name": "АКБ для iPhone 14 Pro (3200 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5000945",
+      "name": "Аккумулятор для iPhone 15 Pro (3274 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1405,
+      "retail": 1750,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5000945/2284/?search=iphone+foxconn&k=87200ecd",
+      "meta": {
+        "raw_name": "АКБ для iPhone 15 Pro (3274 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5000946",
+      "name": "Аккумулятор для iPhone 15 Pro Max (4422 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1525,
+      "retail": 1895,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5000946/2284/?search=iphone+foxconn&k=2164803a",
+      "meta": {
+        "raw_name": "АКБ для iPhone 15 Pro Max (4422 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5000943",
+      "name": "Аккумулятор для iPhone 14 Pro Max (4323 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1525,
+      "retail": 1895,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5000943/2284/?search=iphone+foxconn&k=c5925feb",
+      "meta": {
+        "raw_name": "АКБ для iPhone 14 Pro Max (4323 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5230844",
+      "name": "Аккумулятор для iPhone 16 Pro (3582 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1680,
+      "retail": 2015,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5230844/2284/?search=iphone+foxconn&k=a2073af3",
+      "meta": {
+        "raw_name": "АКБ для iPhone 16 Pro (3582 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5405558",
+      "name": "Аккумулятор для iPhone 16 Pro Max (4685 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1780,
+      "retail": 2135,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5405558/2284/?search=iphone+foxconn&k=b395db9b",
+      "meta": {
+        "raw_name": "АКБ для iPhone 16 Pro Max (4685 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5711965",
+      "name": "Аккумулятор для iPhone 17 (3692 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 2575,
+      "retail": 3135,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5711965/2284/?search=iphone+foxconn&k=245248f1",
+      "meta": {
+        "raw_name": "АКБ для iPhone 17 (3692 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5711947",
+      "name": "Аккумулятор для iPhone 17 Pro SIM (3988 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 3360,
+      "retail": 4095,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5711947/2284/?search=iphone+foxconn&k=017925e1",
+      "meta": {
+        "raw_name": "АКБ для iPhone 17 Pro SIM (3988 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5711909",
+      "name": "Аккумулятор для iPhone 17 Pro Max SIM (4823 mAh) FOXCONN",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 3545,
+      "retail": 4320,
+      "observed_at": "2026-11-29T12:23:45.136662+00:00",
+      "url": "https://poisk123.ru/buy/160/5711909/2284/?search=iphone+foxconn&k=ec3cf1f1",
+      "meta": {
+        "raw_name": "АКБ для iPhone 17 Pro Max SIM (4823 mAh) FOXCONN",
+        "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
         "quantity_is_availability": true
       }
     }

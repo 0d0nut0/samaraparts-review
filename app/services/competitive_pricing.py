@@ -323,8 +323,20 @@ def reviewed_market_ceiling(product, index, source):
     explicitly says 3510 mAh. Neither capacity nor manufacturer is overwritten.
     Only a fresh quote already admitted by the normal regional loader is used.
     """
-    if (source != 'regional'
-            or product.sku != '2000000027784'
+    if source != 'regional':
+        return None
+    if (product.sku == '2000000048161'
+            and product.onec_id == 'd48380d0-d6ea-11f1-a2af-00155d01c829'
+            and normalize_name(product.name) == normalize_name('Задняя крышка для iPhone 13 (Розовый) - с широким вырезом')):
+        expected = 'Задняя крышка для iPhone 13 (A2635) Розовый (стекло, монолит, широкий вырез под камеру, логотип) - Премиум'
+        rows = [r for r in index.products if r.get('vendor') == 'Moba'
+                and r.get('article') == 'BTC-PMI130-PN-OR' and r.get('name') == expected]
+        if len(rows) != 1:
+            return None
+        row = rows[0]
+        return {**row, 'meta': {**row.get('meta', {}), 'comparison_kind': 'commercial_ceiling',
+                'comparison_note': 'По подтверждению владельца: обычное стекло не дороже Premium Moba; качество и комплектация не приравниваются'}}
+    if (product.sku != '2000000027784'
             or product.onec_id != '5d4d9d92-e704-11f1-a2af-00155d01c829'
             or normalize_name(product.name) != normalize_name('Аккумулятор для Apple Iphone 11 усиленный ориг')):
         return None
@@ -337,6 +349,12 @@ def reviewed_market_ceiling(product, index, source):
     return {**row, 'meta': {**row.get('meta', {}), 'comparison_kind': 'commercial_ceiling',
             'comparison_note': 'Усиленный АКБ iPhone 11: ценовой потолок по распоряжению владельца; ёмкости не приравниваются',
             'identity_source': 'https://sota78.ru/catalog/akkumulyatory/iphone/_apple_iphone_11_sota_2/'}}
+
+
+def owner_price_hold(product):
+    """29.11: the owner will set this half-litre bottle's price manually."""
+    return (product.sku == '4607131331803'
+            and product.onec_id == '6332832c-dab1-11f1-a2af-00155d01c829')
 
 
 def enqueue():

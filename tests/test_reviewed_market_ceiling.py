@@ -48,3 +48,26 @@ def test_audit_reports_commercial_ceiling_without_claiming_equal_parts_and_check
     assert p.price_opt is None
     costs=catalogue_cost_check(audit,[p],{p.onec_id:Decimal(900)})
     assert costs['losses'][0]['loss']=='210'
+
+
+def test_owner_approved_pink_cover_ceiling_keeps_ordinary_glass_separate_from_premium():
+    p=SimpleNamespace(sku='2000000048161',onec_id='d48380d0-d6ea-11f1-a2af-00155d01c829',name='Задняя крышка для iPhone 13 (Розовый) - с широким вырезом',id=1,category_id=1,is_active=True,prices_locked=False,wholesale_locked=False,retail_locked=False,price_opt=None)
+    q=dict(vendor='Moba',article='BTC-PMI130-PN-OR',name='Задняя крышка для iPhone 13 (A2635) Розовый (стекло, монолит, широкий вырез под камеру, логотип) - Премиум',wholesale=280,retail=350,meta={'available':True,'allow_catalogue_quote':True})
+    before=deepcopy(q)
+    audit=match_catalogue([p],{},{1:1},{},{},{},Offers([q]),Offers([]),{},lambda x:x.name)['items'][0]
+    assert audit['price_ready'] and not audit['matched']
+    assert audit['comparison_kind']=='commercial_ceiling'
+    assert audit['references'][0]['wholesale']=='280' and audit['references'][0]['retail']=='350'
+    assert q==before
+    for bad in [dict(q,name=q['name'].replace('широкий','узкий')),dict(q,name=q['name'].replace('Розовый','Черный')),dict(q,article='other'),dict(q,vendor='Sota')]:
+        assert reviewed_market_ceiling(p,Offers([bad]),'regional') is None
+    for bad in [dict(vars(p),onec_id='wrong'),dict(vars(p),sku='other'),dict(vars(p),name=p.name+' Премиум')]:
+        assert reviewed_market_ceiling(SimpleNamespace(**bad),Offers([q]),'regional') is None
+
+
+def test_owner_will_price_only_the_identified_half_litre_bottle_manually():
+    from app.services.competitive_pricing import owner_price_hold
+    p=SimpleNamespace(sku='4607131331803',onec_id='6332832c-dab1-11f1-a2af-00155d01c829')
+    assert owner_price_hold(p)
+    assert not owner_price_hold(SimpleNamespace(sku=p.sku,onec_id='different'))
+    assert not owner_price_hold(SimpleNamespace(sku='different',onec_id=p.onec_id))

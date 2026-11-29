@@ -9,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from types import SimpleNamespace
 
-from app.services.competitive_pricing import Offers, candidates, locked, source_for, same_conditions, comparable, reviewed_market_ceiling, target_price, display_terms
+from app.services.competitive_pricing import Offers, candidates, locked, source_for, same_conditions, comparable, reviewed_market_ceiling, target_price, display_terms, owner_price_hold
 from app.services.price_matching import identity_conflicts, battery_codes, normalize_name
 from app.services.service_original import part_key
 from app.services.sp_offers import norm, FEED
@@ -152,6 +152,7 @@ def match_catalogue(products, categories, quantities, policies, evidence, sp,
         meta = dict(sku=p.sku, id=p.onec_id, name=p.name, full_name=name,
                     source=source, quantity=str(quantities.get(p.id, 0)),
                     active=bool(getattr(p, 'is_active', 1)),
+                    owner_manual_pending=owner_price_hold(p),
                     wholesale_locked=locked(p, 'wholesale'), retail_locked=locked(p, 'retail'))
         if source == 'excluded':
             counts['excluded'] += 1
@@ -196,7 +197,7 @@ def match_catalogue(products, categories, quantities, policies, evidence, sp,
         display_alias = reviewed_display_alias(legacy) if source in ('ml-mos', 'regional') else None
         if display_alias:
             aliases = [display_alias] if source == 'ml-mos' else list(dict.fromkeys([*aliases, display_alias]))
-        sig = digest([15, p.onec_id, aliases, source, saved.get('moba_name'),
+        sig = digest([16, p.onec_id, aliases, source, saved.get('moba_name'),
                       saved.get('competitive'), binding, revision])
         prior = cached.get(p.sku, {})
         if prior.get('match_signature') == sig:
