@@ -1,5 +1,5 @@
 {
-  "observed_at": "2026-11-29T10:57:34.279429+00:00",
+  "observed_at": "2026-11-29T11:10:40.159408+00:00",
   "currency": "RUB",
   "tax_basis": "same_as_parts",
   "collection": "Manually reviewed visible Samara wholesale/retail offers; not an automated Poisk123 scraper",
@@ -754,6 +754,21 @@
       "meta": {
         "raw_name": "Дисплей для iPhone 17 Pro Max (1:1 Soft OLED 120 Hz)",
         "source": "Manually reviewed Poisk123 Moscow ML Service rows; explicit OPT and retail columns",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5390399",
+      "name": "Задняя крышка (стекло корпуса) для iPhone 14 Pro Max (A2895) белая (логотип, широкий вырез под камеру)",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 280,
+      "retail": 340,
+      "url": "https://poisk123.ru/buy/160/5390399/2284/?search=iphone+14+pro+max+%D0%BA%D1%80%D1%8B%D1%88%D0%BA%D0%B0&k=10d0d990",
+      "observed_at": "2026-11-29T11:10:40.159408+00:00",
+      "meta": {
+        "source": "Visible Poisk123 Samara row; OPT 280, retail 340",
         "quantity_is_availability": true
       }
     }
