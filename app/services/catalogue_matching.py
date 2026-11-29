@@ -197,7 +197,7 @@ def match_catalogue(products, categories, quantities, policies, evidence, sp,
         display_alias = reviewed_display_alias(legacy) if source in ('ml-mos', 'regional') else None
         if display_alias:
             aliases = [display_alias] if source == 'ml-mos' else list(dict.fromkeys([*aliases, display_alias]))
-        sig = digest([16, p.onec_id, aliases, source, saved.get('moba_name'),
+        sig = digest([17, p.onec_id, aliases, source, saved.get('moba_name'),
                       saved.get('competitive'), binding, revision])
         prior = cached.get(p.sku, {})
         if prior.get('match_signature') == sig:
@@ -260,19 +260,21 @@ def match_catalogue(products, categories, quantities, policies, evidence, sp,
                             wholesale=str(hit['wholesale']) if policy_source and hit.get('wholesale') else None,
                             retail=str(hit['retail']) if policy_source and hit.get('retail') else None))
             if not row['price_ready']:
-                ceiling = reviewed_market_ceiling(SimpleNamespace(name=name, onec_id=p.onec_id, sku=p.sku), regional, source)
+                ceiling = reviewed_market_ceiling(SimpleNamespace(name=name, onec_id=p.onec_id, sku=p.sku), ml if source == 'ml-mos' else regional, source)
                 if ceiling:
-                    available = bool(ceiling.get('meta', {}).get('available', ceiling.get('quantity', 0) > 0))
-                    if 'basket' in ceiling:
-                        available = available and ceiling['basket'].get('in_stock', 0) > 0
-                    catalogue_quote = bool(ceiling.get('meta', {}).get('allow_catalogue_quote'))
-                    row.update(price_ready=bool((available or catalogue_quote) and (ceiling.get('wholesale') or ceiling.get('retail'))), comparison_kind='commercial_ceiling')
-                    row['references'].append(dict(vendor='Moba', article=ceiling['article'], name=ceiling['name'],
-                        url=ceiling.get('url') or ceiling.get('link'), available=available,
-                        benchmark_without_stock=bool(catalogue_quote and not available),
-                        wholesale=str(ceiling['wholesale']) if ceiling.get('wholesale') else None,
-                        retail=str(ceiling['retail']) if ceiling.get('retail') else None,
-                        comparison_note=ceiling['meta']['comparison_note']))
+                    row['comparison_kind'] = 'commercial_ceiling'
+                    for quote in [ceiling, *ceiling.get('meta', {}).get('additional_quotes', [])]:
+                        available = bool(quote.get('meta', {}).get('available', quote.get('quantity', 0) > 0))
+                        if 'basket' in quote:
+                            available = available and quote['basket'].get('in_stock', 0) > 0
+                        catalogue_quote = bool(quote.get('meta', {}).get('allow_catalogue_quote'))
+                        row['price_ready'] |= bool((available or catalogue_quote) and (quote.get('wholesale') or quote.get('retail')))
+                        row['references'].append(dict(vendor=quote.get('vendor', 'Moba'), article=quote['article'], name=quote['name'],
+                            url=quote.get('url') or quote.get('link'), available=available,
+                            benchmark_without_stock=bool(catalogue_quote and not available),
+                            wholesale=str(quote['wholesale']) if quote.get('wholesale') else None,
+                            retail=str(quote['retail']) if quote.get('retail') else None,
+                            comparison_note=ceiling['meta']['comparison_note']))
             row['reason'] = 'owner_requested_market_ceiling' if row.get('comparison_kind') == 'commercial_ceiling' else ('matched' if row['price_ready'] else 'identity_without_current_policy_quote') if row['matched'] else 'no_confirmed_equivalent'
         counts['matched' if row['matched'] else 'unmatched'] += 1
         if row['matched'] and protected:

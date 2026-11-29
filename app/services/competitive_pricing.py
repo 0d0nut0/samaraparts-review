@@ -1,6 +1,9 @@
 """Selling-price policy. Inventory and historical accounting are never modified."""
 
 import re
+import json
+from pathlib import Path
+from functools import lru_cache
 from decimal import Decimal, ROUND_FLOOR
 from app.services.price_matching import (
     PriceMatcher,
@@ -315,6 +318,37 @@ def catalogue_price_candidates(product, audit, index, source):
     return result
 
 
+@lru_cache(maxsize=1)
+def approved_standard_batteries():
+    path = Path(__file__).resolve().parents[2] / 'deploy/owner_standard_battery_benchmarks.json'
+    return {r['sku']: r for r in json.loads(path.read_text())['products']} if path.exists() else {}
+
+
+def standard_battery_ceiling(product, index):
+    bound = approved_standard_batteries().get(product.sku, {})
+    if (not bound or bound.get('onec_id') != product.onec_id
+            or normalize_name(bound.get('name')) != normalize_name(product.name)):
+        return None
+    device = re.split(r'\biphone\s+', product.name, maxsplit=1, flags=re.I)[1].split(' (', 1)[0].split(' -', 1)[0]
+    capacity = re.search(r'\((\d+)\s*mAh\)', product.name, re.I)
+    rows = []
+    for row in index.products:
+        if not row.get('wholesale') or not row.get('retail') or Decimal(str(row['wholesale'])) <= 0 or Decimal(str(row['retail'])) <= 0:
+            continue
+        moba = re.fullmatch(r'Аккумулятор для iPhone (.+?) - Battery Collection', row['name'], re.I) if row.get('vendor') == 'Moba' else None
+        profi = re.fullmatch(r'(?:Аккумулятор|АКБ) для iPhone (.+?) \((\d+)\s*mAh\) New Orig', row['name'], re.I) if row.get('vendor') == 'Профи' else None
+        if (moba and normalize_name(moba[1]) == normalize_name(device)
+                or profi and capacity and profi[2] == capacity[1]
+                and normalize_name(profi[1]) == normalize_name(device)):
+            rows.append(row)
+    if not rows:
+        return None
+    rows.sort(key=lambda r: (Decimal(str(r['wholesale'])), Decimal(str(r['retail']))))
+    return {**rows[0], 'meta': {**rows[0].get('meta', {}), 'comparison_kind': 'commercial_ceiling',
+        'comparison_note': 'По подтверждению владельца: обычный Ориг/Премиум сравнивается с Battery Collection Moba и New Orig Профи; производители не приравниваются',
+        'additional_quotes': rows[1:]}}
+
+
 def reviewed_market_ceiling(product, index, source):
     """Specific owner-directed market ceiling, separate from exact part identity.
 
@@ -323,8 +357,21 @@ def reviewed_market_ceiling(product, index, source):
     explicitly says 3510 mAh. Neither capacity nor manufacturer is overwritten.
     Only a fresh quote already admitted by the normal regional loader is used.
     """
+    if (source == 'ml-mos' and product.sku == '2000000012834'
+            and product.onec_id == '161d5842-d6ea-11f1-a2af-00155d01c829'
+            and normalize_name(product.name) == normalize_name('Дисплей в сборе с тачскрином для iPhone 11 Pro (Черный) - Hard OLED')):
+        rows = [r for r in index.products if r.get('vendor') == 'ML-MOS'
+                and r.get('article') == 'poisk123:1970:11379829'
+                and r.get('name') == 'Дисплей в сборе с тачскрином для iPhone 11 Pro (Черный) - KU Hard OLED']
+        if len(rows) == 1:
+            return {**rows[0], 'meta': {**rows[0].get('meta', {}), 'comparison_kind': 'commercial_ceiling',
+                'comparison_note': 'По подтверждению владельца: Kelai Hard OLED не дороже KU Hard OLED ML минус10%; производители не приравниваются'}}
+        return None
     if source != 'regional':
         return None
+    standard = standard_battery_ceiling(product, index)
+    if standard:
+        return standard
     if (product.sku == '2000000048161'
             and product.onec_id == 'd48380d0-d6ea-11f1-a2af-00155d01c829'
             and normalize_name(product.name) == normalize_name('Задняя крышка для iPhone 13 (Розовый) - с широким вырезом')):

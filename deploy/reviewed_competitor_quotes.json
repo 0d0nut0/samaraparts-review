@@ -1,5 +1,5 @@
 {
-  "observed_at": "2026-11-29T12:23:45.136662+00:00",
+  "observed_at": "2026-11-29T12:31:38.786375+00:00",
   "currency": "RUB",
   "tax_basis": "same_as_parts",
   "collection": "Manually reviewed visible Samara wholesale/retail offers; not an automated Poisk123 scraper",
@@ -1201,6 +1201,310 @@
       "meta": {
         "raw_name": "АКБ для iPhone 17 Pro Max SIM (4823 mAh) FOXCONN",
         "source": "Visible Poisk123 Samara Profi OPT column, not retail; reviewed manufacturer/model/capacity",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5001506",
+      "name": "Аккумулятор для iPhone 12 mini (2227 mAh) New Orig",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 585,
+      "retail": 735,
+      "observed_at": "2026-11-29T12:31:38.786375+00:00",
+      "url": "https://poisk123.ru/buy/160/5001506/2284/?search=iphone+new+orig&k=cfb0cb3a",
+      "meta": {
+        "raw_name": "АКБ для iPhone 12 mini (2227 mAh) New Orig",
+        "source": "Visible Poisk123 Samara Profi OPT and retail columns; owner approved NewOrig benchmark for ordinary batteries",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5001519",
+      "name": "Аккумулятор для iPhone XR (2942 mAh) New Orig",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 600,
+      "retail": 750,
+      "observed_at": "2026-11-29T12:31:38.786375+00:00",
+      "url": "https://poisk123.ru/buy/160/5001519/2284/?search=iphone+new+orig&k=81f485b1",
+      "meta": {
+        "raw_name": "АКБ для iPhone XR (2942 mAh) New Orig",
+        "source": "Visible Poisk123 Samara Profi OPT and retail columns; owner approved NewOrig benchmark for ordinary batteries",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5001508",
+      "name": "Аккумулятор для iPhone 12/12 Pro (2815 mAh) New Orig",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 625,
+      "retail": 785,
+      "observed_at": "2026-11-29T12:31:38.786375+00:00",
+      "url": "https://poisk123.ru/buy/160/5001508/2284/?search=iphone+new+orig&k=5b021d90",
+      "meta": {
+        "raw_name": "АКБ для iPhone 12/12 Pro (2815 mAh) New Orig",
+        "source": "Visible Poisk123 Samara Profi OPT and retail columns; owner approved NewOrig benchmark for ordinary batteries",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5001504",
+      "name": "Аккумулятор для iPhone 11 (3110 mAh) New Orig",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 650,
+      "retail": 815,
+      "observed_at": "2026-11-29T12:31:38.786375+00:00",
+      "url": "https://poisk123.ru/buy/160/5001504/2284/?search=iphone+new+orig&k=49052e5e",
+      "meta": {
+        "raw_name": "АКБ для iPhone 11 (3110 mAh) New Orig",
+        "source": "Visible Poisk123 Samara Profi OPT and retail columns; owner approved NewOrig benchmark for ordinary batteries",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5073663",
+      "name": "Аккумулятор для iPhone XS Max (3174 mAh) New Orig",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 660,
+      "retail": 825,
+      "observed_at": "2026-11-29T12:31:38.786375+00:00",
+      "url": "https://poisk123.ru/buy/160/5073663/2284/?search=iphone+new+orig&k=bd66b8b5",
+      "meta": {
+        "raw_name": "АКБ для iPhone XS Max (3174 mAh) New Orig",
+        "source": "Visible Poisk123 Samara Profi OPT and retail columns; owner approved NewOrig benchmark for ordinary batteries",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5001518",
+      "name": "Аккумулятор для iPhone X (2716 mAh) New Orig",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 665,
+      "retail": 835,
+      "observed_at": "2026-11-29T12:31:38.786375+00:00",
+      "url": "https://poisk123.ru/buy/160/5001518/2284/?search=iphone+new+orig&k=1a48a734",
+      "meta": {
+        "raw_name": "АКБ для iPhone X (2716 mAh) New Orig",
+        "source": "Visible Poisk123 Samara Profi OPT and retail columns; owner approved NewOrig benchmark for ordinary batteries",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5001509",
+      "name": "Аккумулятор для iPhone 13 (3227 mAh) New Orig",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 675,
+      "retail": 845,
+      "observed_at": "2026-11-29T12:31:38.786375+00:00",
+      "url": "https://poisk123.ru/buy/160/5001509/2284/?search=iphone+new+orig&k=4b3c0361",
+      "meta": {
+        "raw_name": "АКБ для iPhone 13 (3227 mAh) New Orig",
+        "source": "Visible Poisk123 Samara Profi OPT and retail columns; owner approved NewOrig benchmark for ordinary batteries",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5001512",
+      "name": "Аккумулятор для iPhone 14 (3279 mAh) New Orig",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 690,
+      "retail": 860,
+      "observed_at": "2026-11-29T12:31:38.786375+00:00",
+      "url": "https://poisk123.ru/buy/160/5001512/2284/?search=iphone+new+orig&k=80d8007e",
+      "meta": {
+        "raw_name": "АКБ для iPhone 14 (3279 mAh) New Orig",
+        "source": "Visible Poisk123 Samara Profi OPT and retail columns; owner approved NewOrig benchmark for ordinary batteries",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5073661",
+      "name": "Аккумулятор для iPhone XS (2658 mAh) New Orig",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 745,
+      "retail": 935,
+      "observed_at": "2026-11-29T12:31:38.786375+00:00",
+      "url": "https://poisk123.ru/buy/160/5073661/2284/?search=iphone+new+orig&k=be8b5b5e",
+      "meta": {
+        "raw_name": "АКБ для iPhone XS (2658 mAh) New Orig",
+        "source": "Visible Poisk123 Samara Profi OPT and retail columns; owner approved NewOrig benchmark for ordinary batteries",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5001505",
+      "name": "Аккумулятор для iPhone 11 Pro Max (3969 mAh) New Orig",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 795,
+      "retail": 995,
+      "observed_at": "2026-11-29T12:31:38.786375+00:00",
+      "url": "https://poisk123.ru/buy/160/5001505/2284/?search=iphone+new+orig&k=1605fbbb",
+      "meta": {
+        "raw_name": "АКБ для iPhone 11 Pro Max (3969 mAh) New Orig",
+        "source": "Visible Poisk123 Samara Profi OPT and retail columns; owner approved NewOrig benchmark for ordinary batteries",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5001520",
+      "name": "Аккумулятор для iPhone 11 Pro (3046 mAh) New Orig",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 805,
+      "retail": 1010,
+      "observed_at": "2026-11-29T12:31:38.786375+00:00",
+      "url": "https://poisk123.ru/buy/160/5001520/2284/?search=iphone+new+orig&k=a64fee04",
+      "meta": {
+        "raw_name": "АКБ для iPhone 11 Pro (3046 mAh) New Orig",
+        "source": "Visible Poisk123 Samara Profi OPT and retail columns; owner approved NewOrig benchmark for ordinary batteries",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5001507",
+      "name": "Аккумулятор для iPhone 12 Pro Max (3687 mAh) New Orig",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 825,
+      "retail": 1035,
+      "observed_at": "2026-11-29T12:31:38.786375+00:00",
+      "url": "https://poisk123.ru/buy/160/5001507/2284/?search=iphone+new+orig&k=015b8016",
+      "meta": {
+        "raw_name": "АКБ для iPhone 12 Pro Max (3687 mAh) New Orig",
+        "source": "Visible Poisk123 Samara Profi OPT and retail columns; owner approved NewOrig benchmark for ordinary batteries",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5001510",
+      "name": "Аккумулятор для iPhone 13 Pro (3095 mAh) New Orig",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 900,
+      "retail": 1125,
+      "observed_at": "2026-11-29T12:31:38.786375+00:00",
+      "url": "https://poisk123.ru/buy/160/5001510/2284/?search=iphone+new+orig&k=833c6756",
+      "meta": {
+        "raw_name": "АКБ для iPhone 13 Pro (3095 mAh) New Orig",
+        "source": "Visible Poisk123 Samara Profi OPT and retail columns; owner approved NewOrig benchmark for ordinary batteries",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5001513",
+      "name": "Аккумулятор для iPhone 14 Pro (3200 mAh) New Orig",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 990,
+      "retail": 1235,
+      "observed_at": "2026-11-29T12:31:38.786375+00:00",
+      "url": "https://poisk123.ru/buy/160/5001513/2284/?search=iphone+new+orig&k=c965a332",
+      "meta": {
+        "raw_name": "АКБ для iPhone 14 Pro (3200 mAh) New Orig",
+        "source": "Visible Poisk123 Samara Profi OPT and retail columns; owner approved NewOrig benchmark for ordinary batteries",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5001515",
+      "name": "Аккумулятор для iPhone 15 (3349 mAh) New Orig",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1020,
+      "retail": 1275,
+      "observed_at": "2026-11-29T12:31:38.786375+00:00",
+      "url": "https://poisk123.ru/buy/160/5001515/2284/?search=iphone+new+orig&k=d7f692fb",
+      "meta": {
+        "raw_name": "АКБ для iPhone 15 (3349 mAh) New Orig",
+        "source": "Visible Poisk123 Samara Profi OPT and retail columns; owner approved NewOrig benchmark for ordinary batteries",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5001511",
+      "name": "Аккумулятор для iPhone 13 Pro Max (4352 mAh) New Orig",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1030,
+      "retail": 1290,
+      "observed_at": "2026-11-29T12:31:38.786375+00:00",
+      "url": "https://poisk123.ru/buy/160/5001511/2284/?search=iphone+new+orig&k=91e51e53",
+      "meta": {
+        "raw_name": "АКБ для iPhone 13 Pro Max (4352 mAh) New Orig",
+        "source": "Visible Poisk123 Samara Profi OPT and retail columns; owner approved NewOrig benchmark for ordinary batteries",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5001514",
+      "name": "Аккумулятор для iPhone 14 Pro Max (4323 mAh) New Orig",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1035,
+      "retail": 1295,
+      "observed_at": "2026-11-29T12:31:38.786375+00:00",
+      "url": "https://poisk123.ru/buy/160/5001514/2284/?search=iphone+new+orig&k=11774ab9",
+      "meta": {
+        "raw_name": "АКБ для iPhone 14 Pro Max (4323 mAh) New Orig",
+        "source": "Visible Poisk123 Samara Profi OPT and retail columns; owner approved NewOrig benchmark for ordinary batteries",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5001516",
+      "name": "Аккумулятор для iPhone 15 Pro (3274 mAh) New Orig",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1115,
+      "retail": 1395,
+      "observed_at": "2026-11-29T12:31:38.786375+00:00",
+      "url": "https://poisk123.ru/buy/160/5001516/2284/?search=iphone+new+orig&k=bf930a34",
+      "meta": {
+        "raw_name": "АКБ для iPhone 15 Pro (3274 mAh) New Orig",
+        "source": "Visible Poisk123 Samara Profi OPT and retail columns; owner approved NewOrig benchmark for ordinary batteries",
+        "quantity_is_availability": true
+      }
+    },
+    {
+      "vendor": "Профи",
+      "article": "poisk123:160:5001517",
+      "name": "Аккумулятор для iPhone 15 Pro Max (4422 mAh) New Orig",
+      "city": "Самара",
+      "quantity": 1,
+      "wholesale": 1245,
+      "retail": 1555,
+      "observed_at": "2026-11-29T12:31:38.786375+00:00",
+      "url": "https://poisk123.ru/buy/160/5001517/2284/?search=iphone+new+orig&k=2ed92f6a",
+      "meta": {
+        "raw_name": "АКБ для iPhone 15 Pro Max (4422 mAh) New Orig",
+        "source": "Visible Poisk123 Samara Profi OPT and retail columns; owner approved NewOrig benchmark for ordinary batteries",
         "quantity_is_availability": true
       }
     }

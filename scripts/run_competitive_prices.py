@@ -463,9 +463,9 @@ def execute(force=False, apply=False):
                             SimpleNamespace(name=full_name(p), onec_id=p.onec_id, sku=p.sku),
                             catalogue_by_sku.get(p.sku, {}), ml if source == 'ml-mos' else regional, source)
                         if not matches:
-                            ceiling = reviewed_market_ceiling(SimpleNamespace(name=full_name(p), onec_id=p.onec_id, sku=p.sku), regional, source)
+                            ceiling = reviewed_market_ceiling(SimpleNamespace(name=full_name(p), onec_id=p.onec_id, sku=p.sku), ml if source == 'ml-mos' else regional, source)
                             if ceiling:
-                                matches = [ceiling]
+                                matches = [ceiling, *ceiling.get('meta', {}).get('additional_quotes', [])]
                         if matches:
                             offer = min(
                                 matches,
