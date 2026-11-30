@@ -1,0 +1,178 @@
+{
+  "approval": "owner-kelai-fhd-20261130",
+  "approved_at": "2026-11-29",
+  "expires_at": "2026-11-30T09:00:00+00:00",
+  "scope": "Owner confirmed Kelai In-cell FHD technical pricing group including protected products; same exact model, colour, frame and refresh. Preserves every lock, procurement cost and private tariff.",
+  "items": [
+    {
+      "sku": "2000000031309",
+      "id": "161d5846-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 11 Pro (Черный) - in-cell FHD (Премиум)",
+      "accounting_name": "Дисплей в сборе с тачскрином для iPhone 11 Pro (Черный) - in-cell FHD (Премиум)",
+      "before": {
+        "wholesale": 1280.0,
+        "retail": 1540.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 1250.0,
+        "retail": 1530.0
+      }
+    },
+    {
+      "sku": "2000000012841",
+      "id": "161d584f-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 11 Pro Max (Черный) - in-cell FHD (Премиум)",
+      "accounting_name": "Дисплей в сборе с тачскрином для iPhone 11 Pro Max (Черный) - in-cell FHD (Премиум)",
+      "before": {
+        "wholesale": 1390.0,
+        "retail": 1670.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 1270.0,
+        "retail": 1530.0
+      }
+    },
+    {
+      "sku": "2000000022826",
+      "id": "161d586f-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 12/12 Pro (Черный) - in-cell FHD (Премиум)",
+      "accounting_name": "Дисплей в сборе с тачскрином для iPhone 12/12 Pro (Черный) - in-cell FHD (Премиум)",
+      "before": {
+        "wholesale": 1430.0,
+        "retail": 1720.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 1080.0,
+        "retail": 1300.0
+      }
+    },
+    {
+      "sku": "2000000029375",
+      "id": "2126974c-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 14 (Черный) - in-cell FHD (Премиум)",
+      "accounting_name": "Дисплей в сборе с тачскрином для iPhone 14 (Черный) - in-cell FHD (Премиум)",
+      "before": {
+        "wholesale": 1670.0,
+        "retail": 2010.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 1610.0,
+        "retail": 1890.0
+      }
+    },
+    {
+      "sku": "2000000038131",
+      "id": "2126975d-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 14 Pro (Черный) - in-cell FHD (Премиум)",
+      "accounting_name": "Дисплей в сборе с тачскрином для iPhone 14 Pro (Черный) - in-cell FHD (Премиум)",
+      "before": {
+        "wholesale": 1860.0,
+        "retail": 2240.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 1600.0,
+        "retail": 1890.0
+      }
+    },
+    {
+      "sku": "2000000038261",
+      "id": "2126977e-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 15 Pro (Черный) - in-cell FHD (Премиум)",
+      "accounting_name": "Дисплей в сборе с тачскрином для iPhone 15 Pro (Черный) - in-cell FHD (Премиум)",
+      "before": {
+        "wholesale": 1860.0,
+        "retail": 2240.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 1290.0,
+        "retail": 1600.0
+      }
+    },
+    {
+      "sku": "2000000051932",
+      "id": "212697af-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 17 Pro Max (Черный) - in-cell FHD (Премиум) (120Гц)",
+      "accounting_name": "Дисплей в сборе с тачскрином для iPhone 17 Pro Max (Черный) - in-cell FHD (Премиум) (120Гц)",
+      "before": {
+        "wholesale": 2550.0,
+        "retail": 3060.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 2410.0,
+        "retail": 2880.0
+      }
+    },
+    {
+      "sku": "2000000020891",
+      "id": "2c454e3d-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone X (Черный) - in-cell FHD (Премиум)",
+      "accounting_name": "Дисплей в сборе с тачскрином для iPhone X (Черный) - in-cell FHD (Премиум)",
+      "before": {
+        "wholesale": 1200.0,
+        "retail": 1440.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 1070.0,
+        "retail": 1260.0
+      }
+    },
+    {
+      "sku": "2000000020914",
+      "id": "2c454e4c-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone XS (Черный) - in-cell FHD (Премиум)",
+      "accounting_name": "Дисплей в сборе с тачскрином для iPhone XS (Черный) - in-cell FHD (Премиум)",
+      "before": {
+        "wholesale": 1200.0,
+        "retail": 1440.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 980.0,
+        "retail": 1170.0
+      }
+    },
+    {
+      "sku": "2000000000589",
+      "id": "2c454e55-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone XS Max (Черный) - in-cell FHD (Премиум)",
+      "accounting_name": "Дисплей в сборе с тачскрином для iPhone XS Max (Черный) - in-cell FHD (Премиум)",
+      "before": {
+        "wholesale": 1280.0,
+        "retail": 1540.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 1070.0,
+        "retail": 1170.0
+      }
+    }
+  ]
+}

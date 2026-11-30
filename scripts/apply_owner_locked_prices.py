@@ -13,6 +13,11 @@ from app.services.brand_names import public_name
 
 MANIFEST = Path(__file__).resolve().parents[1] / 'deploy/owner_locked_price_reductions_20261130.json'
 APPROVAL = 'owner-3172cfd290ba-20261129'
+BATCHES = {
+    'locked': (MANIFEST, APPROVAL, 43, 'owner-locked-prices-3172cfd290ba'),
+    'kelai-fhd': (MANIFEST.with_name('owner_kelai_fhd_reductions_20261130.json'),
+                  'owner-kelai-fhd-20261130', 10, 'owner-kelai-fhd-prices-20261130'),
+}
 LOCKS = ('prices_locked', 'wholesale_locked', 'retail_locked')
 
 
@@ -96,24 +101,25 @@ def check_native(rows):
         client.close()
 
 
-async def run(*, apply=False):
+async def run(*, apply=False, batch_name="locked"):
     from app.config import settings
     from run_onec_sync import save_private
     from app.services.price_publication import verified_publication
     from app.services import catalog_tree
-    batch = json.loads(MANIFEST.read_text(encoding='utf-8'))
+    manifest, approval, count, result_prefix = BATCHES[batch_name]
+    batch = json.loads(manifest.read_text(encoding='utf-8'))
     rows = batch['items']
-    if (batch['approval'] != APPROVAL or len(rows) != 43
-            or len({r['sku'] for r in rows}) != 43 or len({r['id'] for r in rows}) != 43):
+    if (batch['approval'] != approval or len(rows) != count
+            or len({r['sku'] for r in rows}) != count or len({r['id'] for r in rows}) != count):
         raise ValueError('unapproved_manifest')
     folder = Path('var/onec-sync')
-    marker = folder / 'owner-locked-prices-3172cfd290ba.done.json'
+    marker = folder / f'{result_prefix}.done.json'
     if marker.exists():
         return dict(state='already_completed')
     if not settings.ONEC_SOURCE_ONLY:
         raise ValueError('native_verified_publication_required')
     expires = datetime.fromisoformat(batch['expires_at'])
-    result = dict(approval=APPROVAL, updated=[], already=[], skipped=[], applied=apply)
+    result = dict(approval=approval, updated=[], already=[], skipped=[], applied=apply)
     async with AsyncSessionLocal() as db:
         products = {p.sku: p for p in (await db.execute(select(Product)
             .where(Product.sku.in_([r['sku'] for r in rows])).order_by(Product.id).with_for_update())).scalars()}
@@ -142,7 +148,7 @@ async def run(*, apply=False):
         candidates, rejected = await asyncio.to_thread(check_native, candidates) if candidates else ([], [])
         result['skipped'].extend(rejected)
         result['updated'] = [r['sku'] for r in candidates]
-        save_private(folder / 'owner-locked-prices-3172cfd290ba.preview.json', result)
+        save_private(folder / f'{result_prefix}.preview.json', result)
         if not apply:
             await db.rollback()
             return result
@@ -159,19 +165,20 @@ async def run(*, apply=False):
         result['state'] = 'partial' if result['skipped'] else 'complete'
         if not result['skipped']:
             save_private(marker, result)
-        save_private(folder / 'owner-locked-prices-3172cfd290ba.result.json', result)
+        save_private(folder / f'{result_prefix}.result.json', result)
         return result
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--apply', action='store_true')
+    parser.add_argument('--batch', choices=tuple(BATCHES), default='locked')
     args = parser.parse_args()
     try:
-        outcome = asyncio.run(run(apply=args.apply))
+        outcome = asyncio.run(run(apply=args.apply, batch_name=args.batch))
     except Exception as exc:
         from run_onec_sync import save_private
-        save_private(Path('var/onec-sync/owner-locked-prices-3172cfd290ba.result.json'),
+        save_private(Path('var/onec-sync') / f'{BATCHES[args.batch][3]}.result.json',
                      dict(state='error', error=type(exc).__name__,
                           detail=str(exc)[:300] if isinstance(exc, ValueError) else '',
                           checked_at=datetime.now(timezone.utc).isoformat()))

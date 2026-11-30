@@ -87,3 +87,20 @@ def test_legacy_null_tier_flags_inherit_global_protection_without_being_rewritte
     assert decide(p,row,now=now,expires=now+timedelta(hours=1))=='update'
     set_selling_prices(p,mp,row)
     assert p.prices_locked is True and p.wholesale_locked is None and p.retail_locked is None
+
+
+def test_finite_batches_have_separate_completion_markers_and_bound_identities():
+    import json
+    from scripts.apply_owner_locked_prices import BATCHES
+    assert set(BATCHES) == {'locked', 'kelai-fhd'}
+    assert len({v[3] for v in BATCHES.values()}) == 2
+    for path, approval, count, prefix in BATCHES.values():
+        manifest = json.loads(path.read_text())
+        assert manifest['approval'] == approval
+        rows = manifest['items']
+        assert len(rows) == len({r['id'] for r in rows}) == len({r['sku'] for r in rows}) == count
+        assert prefix and all('purchase' not in r and '_private_super' not in r for r in rows)
+    source = (path.parents[1] / 'deploy/entrypoint.sh').read_text()
+    command = 'as_app python -m scripts.apply_owner_locked_prices --batch kelai-fhd --apply'
+    assert source.count(command) == 1
+    assert source.index('as_app alembic upgrade head') < source.index(command)

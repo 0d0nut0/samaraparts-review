@@ -199,6 +199,11 @@ async def calculated_prices(request: Request, db: AsyncSession = Depends(get_db)
         saved = json.loads(owner_result.read_text())
         payload['owner_price_batch'] = {k: saved[k] for k in
             ('state', 'error', 'detail', 'checked_at', 'applied', 'updated', 'already', 'skipped') if k in saved}
+    fhd_result = owner_folder / 'owner-kelai-fhd-prices-20261130.result.json'
+    if fhd_result.is_file():
+        saved = json.loads(fhd_result.read_text())
+        payload['owner_kelai_fhd_batch'] = {k: saved[k] for k in
+            ('state', 'error', 'detail', 'checked_at', 'applied', 'updated', 'already', 'skipped') if k in saved}
     if include_stock:
         # Physical stock is verified in 1C; the site publishes availability after
         # local order holds. No customer or order identifiers leave this endpoint.
