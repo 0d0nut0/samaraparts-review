@@ -197,7 +197,7 @@ def match_catalogue(products, categories, quantities, policies, evidence, sp,
         display_alias = reviewed_display_alias(legacy) if source in ('ml-mos', 'regional') else None
         if display_alias:
             aliases = [display_alias] if source == 'ml-mos' else list(dict.fromkeys([*aliases, display_alias]))
-        sig = digest([18, p.onec_id, aliases, source, saved.get('moba_name'),
+        sig = digest([19, p.onec_id, aliases, source, saved.get('moba_name'),
                       saved.get('competitive'), binding, revision])
         prior = cached.get(p.sku, {})
         if prior.get('match_signature') == sig:

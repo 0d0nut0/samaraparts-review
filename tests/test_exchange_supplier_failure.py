@@ -57,3 +57,12 @@ def test_server_preview_switch_is_reported_as_preview_not_a_failed_write(tmp_pat
         return SimpleNamespace(returncode=0)
     monkeypatch.setattr(worker.subprocess, 'run', run)
     assert worker.execute_exchange()['state'] == 'preview'
+
+
+def test_concurrent_exchange_is_busy_not_a_failed_1c_connection_or_stale_success(tmp_path, monkeypatch):
+    monkeypatch.setattr(worker,'FOLDER',tmp_path)
+    monkeypatch.setattr(worker.settings,'COMPETITIVE_PRICING_ENABLED',True)
+    monkeypatch.setattr(worker.subprocess,'run',lambda *a,**kw:SimpleNamespace(returncode=75))
+    result=worker.execute_exchange()
+    assert result['state']=='busy' and 'не изменены' in result['message']
+    assert 'summary' not in result

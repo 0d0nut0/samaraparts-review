@@ -23,7 +23,7 @@
 <button class="adm-btn" name="mode" value="apply">2. Обновить каталог и остатки</button>
 </form>
 {% if exchange_job %}
-<p class="mt-4"><b>{% if exchange_job.state == 'success' and exchange_job.summary and exchange_job.summary.mode == 'inventory-only' %}Номенклатура и остатки синхронизированы; продажные цены не изменены{% else %}{{ {'queued':'В очереди','running':'Выполняется','preview':'Проверка завершена, данные не изменены','success':'Цены проверены в 1С, сайт обновлён','partial':'Обмен выполнен частично: каталог и остатки обновлены, цены не пересчитаны','error':'Обмен завершился с ошибкой'}.get(exchange_job.state, exchange_job.state) }}{% endif %}</b></p>
+<p class="mt-4"><b>{% if exchange_job.state == 'success' and exchange_job.summary and exchange_job.summary.mode == 'inventory-only' %}Номенклатура и остатки синхронизированы; продажные цены не изменены{% else %}{{ {'queued':'В очереди','running':'Выполняется','preview':'Проверка завершена, данные не изменены','success':'Цены проверены в 1С, сайт обновлён','partial':'Обмен выполнен частично: каталог и остатки обновлены, цены не пересчитаны','busy':'Обмен занят другой операцией, данные не изменены','error':'Обмен завершился с ошибкой'}.get(exchange_job.state, exchange_job.state) }}{% endif %}</b></p>
 <p class="adm-muted">Начало: {{ exchange_job.started_at or '—' }} · Завершение: {{ exchange_job.finished_at or '—' }}</p>
 {% if exchange_job.message %}<p style="color:#a22">{{ exchange_job.message }}</p>{% endif %}
 {% if exchange_job.summary %}

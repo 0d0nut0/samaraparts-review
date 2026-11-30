@@ -352,6 +352,53 @@ def standard_battery_ceiling(product, index):
         'additional_quotes': rows[1:]}}
 
 
+@lru_cache(maxsize=1)
+def approved_kelai_fhd():
+    path = Path(__file__).resolve().parents[2] / 'deploy/owner_kelai_fhd_benchmarks.json'
+    return {r['sku']: r for r in json.loads(path.read_text())['products']} if path.exists() else {}
+
+
+def kelai_fhd_ceiling(product, index):
+    bound = approved_kelai_fhd().get(product.sku, {})
+    if (not bound or bound['onec_id'] != product.onec_id
+            or normalize_name(bound['name']) != normalize_name(product.name)):
+        return None
+    def model(name):
+        found = re.search(r'\biphone\s+([^()]+)', name, re.I)
+        if not found:
+            return None
+        text = re.split(r'\s*(?:\sчерн|\sбел|\s-\s)', found[1], maxsplit=1, flags=re.I)[0]
+        return normalize_name(text.strip())
+    def hz(name):
+        return set(re.findall(r'\b(\d+)\s*(?:гц|hz)\b', name, re.I))
+    def colours(name):
+        return set(normalize_name(name).split()) & {'черный', 'белый', 'синий', 'красный', 'зеленый', 'фиолетовый', 'розовый', 'желтый'}
+    own_model, own_hz = model(product.name), hz(product.name)
+    own_colours = colours(product.name)
+    if not own_model or len(own_colours) != 1:
+        return None
+    own_frame = bool(re.search(r'с\s+рамкой|в\s+рамке', product.name, re.I))
+    rows = []
+    for row in index.products:
+        name = row.get('name', '')
+        if (row.get('vendor') not in ('Moba', 'Профи') or not row.get('wholesale') or not row.get('retail')
+                or model(name) != own_model or hz(name) != own_hz
+                or not re.search(r'\bin[\s-]*cell\b', name, re.I)
+                or not re.search(r'\b(?:fhd|full\s*hd)\b', name, re.I)
+                or colours(name) != own_colours
+                or bool(re.search(r'с\s+рамкой|в\s+рамке', name, re.I)) != own_frame
+                or re.search(r'oled|с\s+привязкой|с\s+верификацией|восстанов|сняты', name, re.I)):
+            continue
+        if Decimal(str(row['wholesale'])) > 0 and Decimal(str(row['retail'])) > 0:
+            rows.append(row)
+    if not rows:
+        return None
+    rows.sort(key=lambda row: (Decimal(str(row['wholesale'])), Decimal(str(row['retail']))))
+    return {**rows[0], 'meta': {**rows[0].get('meta', {}), 'comparison_kind': 'commercial_ceiling',
+        'comparison_note': 'По подтверждению владельца: Kelai In-cell FHD ограничен ценой той же модели и частоты Moba/Профи; производитель и готовая привязка не приравниваются',
+        'additional_quotes': rows[1:]}}
+
+
 def reviewed_market_ceiling(product, index, source):
     """Specific owner-directed market ceiling, separate from exact part identity.
 
@@ -372,30 +419,9 @@ def reviewed_market_ceiling(product, index, source):
         return None
     if source != 'regional':
         return None
-    if (product.sku == '2000000051918'
-            and product.onec_id == '2126979d-d6ea-11f1-a2af-00155d01c829'
-            and normalize_name(product.name) == normalize_name('Дисплей в сборе с тачскрином для iPhone 16 Pro Max (Черный) - in-cell FHD (Премиум) (120Гц)')):
-        # Owner approved this Kelai screen's price ceiling by technical group,
-        # not factory identity or an assertion of ready IC pairing.
-        rows = []
-        for row in index.products:
-            name = row.get('name', '')
-            if (row.get('vendor') not in ('Moba', 'Профи') or not row.get('wholesale') or not row.get('retail')
-                    or not re.search(r'\biphone\s+16\s+pro\s+max\b', name, re.I)
-                    or not re.search(r'\bin[\s-]*cell\b', name, re.I)
-                    or not re.search(r'\b(?:fhd|full\s*hd)\b', name, re.I)
-                    or not re.search(r'120\s*(?:гц|hz)', name, re.I)
-                    or not re.search(r'черн[ыа-я]*', name, re.I)
-                    or re.search(r'oled|с\s+рамкой|в\s+рамке|с\s+привязкой|восстанов|сняты', name, re.I)):
-                continue
-            if Decimal(str(row['wholesale'])) > 0 and Decimal(str(row['retail'])) > 0:
-                rows.append(row)
-        if not rows:
-            return None
-        rows.sort(key=lambda row: (Decimal(str(row['wholesale'])), Decimal(str(row['retail']))))
-        return {**rows[0], 'meta': {**rows[0].get('meta', {}), 'comparison_kind': 'commercial_ceiling',
-            'comparison_note': 'По подтверждению владельца: Kelai In-cell FHD 120 Гц ограничен ценой той же модели и технической группы Moba/Профи; производитель и готовая привязка не приравниваются',
-            'additional_quotes': rows[1:]}}
+    fhd = kelai_fhd_ceiling(product, index)
+    if fhd:
+        return fhd
     standard = standard_battery_ceiling(product, index)
     if standard:
         return standard

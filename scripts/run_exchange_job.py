@@ -26,6 +26,8 @@ def execute_exchange(preview=False):
         [sys.executable, 'run_onec_sync.py'] + ([] if preview else ['--apply']), check=False,
         env={**__import__('os').environ, 'MOBA_AUTO_PRICING_ENABLED':'false'}
         if getattr(settings, 'COMPETITIVE_PRICING_ENABLED', False) else None)
+    if completed.returncode == 75:
+        return dict(state='busy', message='Сейчас выполняется другой обмен или подтверждённая публикация цен. Данные не изменены; повторите после завершения.')
     if not result_path.exists() or result_path.stat().st_mtime_ns == previous:
         raise ValueError('Обмен не вернул новый отчёт. Проверьте подключение к 1С и журнал обмена.')
     result = json.loads(result_path.read_text(encoding='utf-8'))

@@ -116,3 +116,12 @@ def test_standard_battery_premium_alias_is_scoped_to_preapproved_guid_and_capaci
     assert standard_battery_ceiling(p,Offers([q]))['wholesale']==640
     p.name=p.name.replace('3110','5000')
     assert standard_battery_ceiling(p,Offers([q])) is None
+
+
+def test_fhd_group_covers_other_verified_kelai_identities_and_never_infers_missing_frequency():
+    from app.services.competitive_pricing import approved_kelai_fhd
+    row=approved_kelai_fhd()['2000000010502'];p=SimpleNamespace(**row)
+    q=dict(fhd_quote(),name='Дисплей для iPhone 11 (A2221) в сборе с тачскрином Черный - In-Cell Full HD COG')
+    assert reviewed_market_ceiling(p,Offers([q]),'regional')['wholesale']==2640
+    assert reviewed_market_ceiling(p,Offers([dict(q,name=q['name']+' 120 Гц')]),'regional') is None
+    assert reviewed_market_ceiling(SimpleNamespace(**dict(row,onec_id='other')),Offers([q]),'regional') is None
