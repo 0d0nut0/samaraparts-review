@@ -156,4 +156,13 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--apply', action='store_true')
     args = parser.parse_args()
-    print(json.dumps(asyncio.run(run(apply=args.apply)), ensure_ascii=False))
+    try:
+        outcome = asyncio.run(run(apply=args.apply))
+    except Exception as exc:
+        from run_onec_sync import save_private
+        save_private(Path('var/onec-sync/owner-locked-prices-3172cfd290ba.result.json'),
+                     dict(state='error', error=type(exc).__name__,
+                          detail=str(exc)[:300] if isinstance(exc, ValueError) else '',
+                          checked_at=datetime.now(timezone.utc).isoformat()))
+        raise
+    print(json.dumps(outcome, ensure_ascii=False))

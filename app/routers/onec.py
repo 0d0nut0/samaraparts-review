@@ -190,6 +190,15 @@ async def calculated_prices(request: Request, db: AsyncSession = Depends(get_db)
     if not _check_basic_auth(request):
         return _text('Требуется авторизация обмена', 401)
     payload = await onec_exchange.price_feed(db)
+    # Protected exchange audit for the finite, explicitly approved reductions.
+    # This is application publication state; no host logs or credentials.
+    import json
+    owner_folder = Path('var/onec-sync')
+    owner_result = owner_folder / 'owner-locked-prices-3172cfd290ba.result.json'
+    if owner_result.is_file():
+        saved = json.loads(owner_result.read_text())
+        payload['owner_price_batch'] = {k: saved[k] for k in
+            ('state', 'error', 'detail', 'checked_at', 'applied', 'updated', 'already', 'skipped') if k in saved}
     if include_stock:
         # Physical stock is verified in 1C; the site publishes availability after
         # local order holds. No customer or order identifiers leave this endpoint.
