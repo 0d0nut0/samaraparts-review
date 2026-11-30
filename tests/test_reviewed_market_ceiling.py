@@ -71,3 +71,48 @@ def test_owner_will_price_only_the_identified_half_litre_bottle_manually():
     assert owner_price_hold(p)
     assert not owner_price_hold(SimpleNamespace(sku=p.sku,onec_id='different'))
     assert not owner_price_hold(SimpleNamespace(sku='different',onec_id=p.onec_id))
+
+
+def fhd_product():
+    return SimpleNamespace(sku='2000000051918',onec_id='2126979d-d6ea-11f1-a2af-00155d01c829',
+        name='Дисплей в сборе с тачскрином для iPhone 16 Pro Max (Черный) - in-cell FHD (Премиум) (120Гц)')
+
+
+def fhd_quote():
+    return dict(vendor='Moba',article='reviewed-fhd',
+        name='Дисплей для iPhone 16 Pro Max Черный - In-Cell FHD 120 Гц (площадка под IC)',
+        wholesale=2640,retail=3100,meta={'available':True,'allow_catalogue_quote':True})
+
+
+def test_kelai_fhd_uses_owner_approved_technical_group_without_claiming_factory_or_ic_equivalence():
+    p=fhd_product();q=fhd_quote();before=deepcopy(q)
+    other=dict(q,vendor='Профи',article='profi-fhd',wholesale=2890,retail=3300)
+    result=reviewed_market_ceiling(p,Offers([other,q]),'regional')
+    assert result['wholesale']==2640
+    assert result['meta']['comparison_kind']=='commercial_ceiling'
+    assert result['meta']['additional_quotes']==[other]
+    assert q==before
+    assert reviewed_market_ceiling(p,Offers([q]),'sota') is None
+
+
+@pytest.mark.parametrize('name',[
+    'Дисплей для iPhone 16 Pro Черный - In-Cell FHD 120 Гц',
+    'Дисплей для iPhone 16 Pro Max Черный - Soft OLED FHD 120 Гц',
+    'Дисплей для iPhone 16 Pro Max Черный - In-Cell FHD 60 Гц',
+    'Дисплей для iPhone 16 Pro Max Черный - In-Cell HD 120 Гц',
+    'Дисплей для iPhone 16 Pro Max Белый - In-Cell FHD 120 Гц',
+    'Дисплей для iPhone 16 Pro Max Черный - In-Cell FHD 120 Гц с рамкой',
+])
+def test_fhd_never_uses_another_device_technology_refresh_colour_or_frame(name):
+    q=dict(fhd_quote(),name=name)
+    assert reviewed_market_ceiling(fhd_product(),Offers([q]),'regional') is None
+
+
+def test_standard_battery_premium_alias_is_scoped_to_preapproved_guid_and_capacity():
+    from app.services.competitive_pricing import standard_battery_ceiling
+    p=SimpleNamespace(sku='2000000016375',onec_id='c26fee9a-d6e6-11f1-a2af-00155d01c829',
+        name='Аккумулятор для Apple iPhone 11 (3110 mAh) - Премиум')
+    q=dict(vendor='Moba',name='Аккумулятор для iPhone 11 - Battery Collection',article='plain',wholesale=640,retail=750)
+    assert standard_battery_ceiling(p,Offers([q]))['wholesale']==640
+    p.name=p.name.replace('3110','5000')
+    assert standard_battery_ceiling(p,Offers([q])) is None

@@ -326,8 +326,11 @@ def approved_standard_batteries():
 
 def standard_battery_ceiling(product, index):
     bound = approved_standard_batteries().get(product.sku, {})
+    # The owner confirmed these exact GUIDs' Orig/Premium names are the same
+    # supplied series. Native catalogue imports may publish the Premium name.
+    own_name = re.sub(r'\bпремиум\b', 'Ориг', product.name, flags=re.I)
     if (not bound or bound.get('onec_id') != product.onec_id
-            or normalize_name(bound.get('name')) != normalize_name(product.name)):
+            or normalize_name(bound.get('name')) != normalize_name(own_name)):
         return None
     device = re.split(r'\biphone\s+', product.name, maxsplit=1, flags=re.I)[1].split(' (', 1)[0].split(' -', 1)[0]
     capacity = re.search(r'\((\d+)\s*mAh\)', product.name, re.I)
@@ -369,6 +372,30 @@ def reviewed_market_ceiling(product, index, source):
         return None
     if source != 'regional':
         return None
+    if (product.sku == '2000000051918'
+            and product.onec_id == '2126979d-d6ea-11f1-a2af-00155d01c829'
+            and normalize_name(product.name) == normalize_name('Дисплей в сборе с тачскрином для iPhone 16 Pro Max (Черный) - in-cell FHD (Премиум) (120Гц)')):
+        # Owner approved this Kelai screen's price ceiling by technical group,
+        # not factory identity or an assertion of ready IC pairing.
+        rows = []
+        for row in index.products:
+            name = row.get('name', '')
+            if (row.get('vendor') not in ('Moba', 'Профи') or not row.get('wholesale') or not row.get('retail')
+                    or not re.search(r'\biphone\s+16\s+pro\s+max\b', name, re.I)
+                    or not re.search(r'\bin[\s-]*cell\b', name, re.I)
+                    or not re.search(r'\b(?:fhd|full\s*hd)\b', name, re.I)
+                    or not re.search(r'120\s*(?:гц|hz)', name, re.I)
+                    or not re.search(r'черн[ыа-я]*', name, re.I)
+                    or re.search(r'oled|с\s+рамкой|в\s+рамке|с\s+привязкой|восстанов|сняты', name, re.I)):
+                continue
+            if Decimal(str(row['wholesale'])) > 0 and Decimal(str(row['retail'])) > 0:
+                rows.append(row)
+        if not rows:
+            return None
+        rows.sort(key=lambda row: (Decimal(str(row['wholesale'])), Decimal(str(row['retail']))))
+        return {**rows[0], 'meta': {**rows[0].get('meta', {}), 'comparison_kind': 'commercial_ceiling',
+            'comparison_note': 'По подтверждению владельца: Kelai In-cell FHD 120 Гц ограничен ценой той же модели и технической группы Moba/Профи; производитель и готовая привязка не приравниваются',
+            'additional_quotes': rows[1:]}}
     standard = standard_battery_ceiling(product, index)
     if standard:
         return standard

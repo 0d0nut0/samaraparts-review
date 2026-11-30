@@ -1,0 +1,739 @@
+{
+  "approval": "owner-3172cfd290ba-20261129",
+  "approved_at": "2026-11-29",
+  "expires_at": "2026-11-30T09:00:00+00:00",
+  "scope": "Owner approved 43 locked spare part reductions; preserve every lock, procurement cost and SuperOPT. Exact one-time old-value guards.",
+  "items": [
+    {
+      "sku": "2000000015644",
+      "id": "c26fee99-d6e6-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 11 (3110 mAh) - (Foxconn)",
+      "before": {
+        "wholesale": 1200.0,
+        "retail": 1440.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 1050.0,
+        "retail": 1250.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 11 (3110 mAh) - (Foxconn)"
+    },
+    {
+      "sku": "2000000016375",
+      "id": "c26fee9a-d6e6-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 11 (3110 mAh) - Премиум",
+      "before": {
+        "wholesale": 700.0,
+        "retail": 840.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 640.0,
+        "retail": 750.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 11 (3110 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000034812",
+      "id": "c26fee9c-d6e6-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 11 Pro (3046 mAh) - (Foxconn)",
+      "before": {
+        "wholesale": 1565.0,
+        "retail": 1880.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 1200.0,
+        "retail": 1500.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 11 Pro (3046 mAh) - (Foxconn)"
+    },
+    {
+      "sku": "2000000016382",
+      "id": "c26fee9d-d6e6-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 11 Pro (3046 mAh) - Премиум",
+      "before": {
+        "wholesale": 850.0,
+        "retail": 1020.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 800.0,
+        "retail": 1000.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 11 Pro (3046 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000013220",
+      "id": "c26feea0-d6e6-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 11 Pro Max (3969 mAh) - (Foxconn)",
+      "before": {
+        "wholesale": 1600.0,
+        "retail": 1920.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 1250.0,
+        "retail": 1550.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 11 Pro Max (3969 mAh) - (Foxconn)"
+    },
+    {
+      "sku": "2000000016399",
+      "id": "c26feea1-d6e6-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 11 Pro Max (3969 mAh) - Премиум",
+      "before": {
+        "wholesale": 1101.0,
+        "retail": 1330.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 740.0,
+        "retail": 900.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 11 Pro Max (3969 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000023595",
+      "id": "c26feea6-d6e6-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 12 Mini (2227 mAh) - (Foxconn)",
+      "before": {
+        "wholesale": 957.0,
+        "retail": 1150.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 790.0,
+        "retail": 980.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 12 Mini (2227 mAh) - (Foxconn)"
+    },
+    {
+      "sku": "2000000000114",
+      "id": "c26feead-d6e6-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 12 Pro Max (3687 mAh) - Премиум",
+      "before": {
+        "wholesale": 890.0,
+        "retail": 1070.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 820.0,
+        "retail": 1030.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 12 Pro Max (3687 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000014289",
+      "id": "c26feeb5-d6e6-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 12/12 Pro (2815 mAh) - Премиум",
+      "before": {
+        "wholesale": 670.0,
+        "retail": 810.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 620.0,
+        "retail": 780.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 12/12 Pro (2815 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000020235",
+      "id": "9c773499-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 13 (3227 mAh) - Премиум",
+      "before": {
+        "wholesale": 690.0,
+        "retail": 830.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 670.0,
+        "retail": 830.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 13 (3227 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000013213",
+      "id": "9c7734b3-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 14 (3279 mAh) - (Foxconn)",
+      "before": {
+        "wholesale": 1305.0,
+        "retail": 1570.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 1180.0,
+        "retail": 1470.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 14 (3279 mAh) - (Foxconn)"
+    },
+    {
+      "sku": "2000000000145",
+      "id": "9c7734b4-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 14 (3279 mAh) - Премиум",
+      "before": {
+        "wholesale": 790.0,
+        "retail": 950.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 690.0,
+        "retail": 860.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 14 (3279 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000013244",
+      "id": "9c7734c1-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 14 Pro (3200 mAh) - (Foxconn)",
+      "before": {
+        "wholesale": 1490.0,
+        "retail": 1790.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 1460.0,
+        "retail": 1730.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 14 Pro (3200 mAh) - (Foxconn)"
+    },
+    {
+      "sku": "2000000000367",
+      "id": "9c7734c2-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 14 Pro (3200 mAh) - Премиум",
+      "before": {
+        "wholesale": 1080.0,
+        "retail": 1300.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 940.0,
+        "retail": 1100.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 14 Pro (3200 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000029962",
+      "id": "9c7734c9-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 14 Pro Max (4323 mAh) - Премиум",
+      "before": {
+        "wholesale": 1130.0,
+        "retail": 1360.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 1030.0,
+        "retail": 1290.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 14 Pro Max (4323 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000038100",
+      "id": "9c7734ce-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 15 (3349 mAh) - Премиум",
+      "before": {
+        "wholesale": 870.0,
+        "retail": 1050.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 830.0,
+        "retail": 1000.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 15 (3349 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000038124",
+      "id": "9c7734dc-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 15 Pro Max (4422 mAh) - Премиум",
+      "before": {
+        "wholesale": 1290.0,
+        "retail": 1550.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 1240.0,
+        "retail": 1550.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 15 Pro Max (4422 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000048215",
+      "id": "9c7734e2-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 16 Pro Max - Премиум",
+      "before": {
+        "wholesale": 1290.0,
+        "retail": 1550.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 1190.0,
+        "retail": 1400.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 16 Pro Max - Ориг"
+    },
+    {
+      "sku": "2000000000282",
+      "id": "9c7734ed-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 5S/5C (1560 mAh) - Премиум",
+      "before": {
+        "wholesale": 480.0,
+        "retail": 580.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 340.0,
+        "retail": 400.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 5S/5C (1560 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000000268",
+      "id": "9c7734f1-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 6 (1810 mAh) - Премиум",
+      "before": {
+        "wholesale": 500.0,
+        "retail": 600.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 450.0,
+        "retail": 550.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 6 (1810 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000000312",
+      "id": "9c7734f8-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 6S (1715 mAh) - Премиум",
+      "before": {
+        "wholesale": 490.0,
+        "retail": 590.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 450.0,
+        "retail": 550.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 6S (1715 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000000305",
+      "id": "9c7734fa-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 6S Plus (2750 mAh) - Премиум",
+      "before": {
+        "wholesale": 560.0,
+        "retail": 680.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 490.0,
+        "retail": 600.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 6S Plus (2750 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000022925",
+      "id": "9c7734fe-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 7 (1960 mAh) - (Foxconn)",
+      "before": {
+        "wholesale": 820.0,
+        "retail": 990.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 660.0,
+        "retail": 820.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 7 (1960 mAh) - (Foxconn)"
+    },
+    {
+      "sku": "2000000000336",
+      "id": "9c7734ff-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 7 (1960 mAh) - Премиум",
+      "before": {
+        "wholesale": 480.0,
+        "retail": 580.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 420.0,
+        "retail": 500.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 7 (1960 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000000329",
+      "id": "9c773503-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 7 Plus (2910 mAh) - Премиум",
+      "before": {
+        "wholesale": 590.0,
+        "retail": 710.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 540.0,
+        "retail": 650.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 7 Plus (2910 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000014876",
+      "id": "9c773506-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 8 (1821 mAh) - (Foxconn)",
+      "before": {
+        "wholesale": 950.0,
+        "retail": 1140.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 630.0,
+        "retail": 790.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 8 (1821 mAh) - (Foxconn)"
+    },
+    {
+      "sku": "2000000004228",
+      "id": "9c773507-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 8 (1821 mAh) - Премиум",
+      "before": {
+        "wholesale": 570.0,
+        "retail": 690.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 450.0,
+        "retail": 550.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 8 (1821 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000000343",
+      "id": "9c77350b-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone 8 Plus (2691 mAh) - Премиум",
+      "before": {
+        "wholesale": 610.0,
+        "retail": 740.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 550.0,
+        "retail": 650.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone 8 Plus (2691 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000026558",
+      "id": "9c773511-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone SE 2020 (1821 mAh) - (Foxconn)",
+      "before": {
+        "wholesale": 890.0,
+        "retail": 1070.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 690.0,
+        "retail": 860.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone SE 2020 (1821 mAh) - (Foxconn)"
+    },
+    {
+      "sku": "2000000021515",
+      "id": "9c773513-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone SE 2020 (1821 mAh) - Премиум",
+      "before": {
+        "wholesale": 610.0,
+        "retail": 740.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 480.0,
+        "retail": 600.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone SE 2020 (1821 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000025087",
+      "id": "a6d4cc89-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone SE 2022 (2018 mAh) - Премиум",
+      "before": {
+        "wholesale": 990.0,
+        "retail": 1190.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 780.0,
+        "retail": 950.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone SE 2022 (2018 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000017341",
+      "id": "a6d4cc8c-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone X (2716 mAh) - (Foxconn)",
+      "before": {
+        "wholesale": 1250.0,
+        "retail": 1500.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 1100.0,
+        "retail": 1310.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone X (2716 mAh) - (Foxconn)"
+    },
+    {
+      "sku": "2000000016429",
+      "id": "a6d4cc8d-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone X (2716 mAh) - Премиум",
+      "before": {
+        "wholesale": 880.0,
+        "retail": 1060.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 650.0,
+        "retail": 800.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone X (2716 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000017136",
+      "id": "a6d4cc90-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone XR (2942 mAh) - (Foxconn)",
+      "before": {
+        "wholesale": 1100.0,
+        "retail": 1320.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 860.0,
+        "retail": 1020.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone XR (2942 mAh) - (Foxconn)"
+    },
+    {
+      "sku": "2000000030890",
+      "id": "a6d4cc94-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone XS (2658 mAh) - (Foxconn)",
+      "before": {
+        "wholesale": 1250.0,
+        "retail": 1500.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 1150.0,
+        "retail": 1430.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone XS (2658 mAh) - (Foxconn)"
+    },
+    {
+      "sku": "2000000016450",
+      "id": "a6d4cc99-d6e9-11f1-a2af-00155d01c829",
+      "name": "Аккумулятор для Apple iPhone XS Max (3174 mAh) - Премиум",
+      "before": {
+        "wholesale": 700.0,
+        "retail": 840.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 660.0,
+        "retail": 800.0
+      },
+      "accounting_name": "Аккумулятор для Apple iPhone XS Max (3174 mAh) - Ориг"
+    },
+    {
+      "sku": "2000000047515",
+      "id": "161d584c-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 11 Pro Max (Черный) - Hard OLED (качество Партс)",
+      "before": {
+        "wholesale": 2960.0,
+        "retail": 3560.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 2600.0,
+        "retail": 2740.0
+      },
+      "accounting_name": "Дисплей в сборе с тачскрином для iPhone 11 Pro Max (Черный) - Hard OLED (качество Партс)"
+    },
+    {
+      "sku": "2000000016917",
+      "id": "161d5869-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 12/12 Pro (Черный) - Hard Oled (GX)",
+      "before": {
+        "wholesale": 2920.0,
+        "retail": 3510.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 2680.0,
+        "retail": 2830.0
+      },
+      "accounting_name": "Дисплей в сборе с тачскрином для iPhone 12/12 Pro (Черный) - Hard Oled (GX)"
+    },
+    {
+      "sku": "2000000049281",
+      "id": "161d587e-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 13 (Черный) - Soft OLED (с привязкой)",
+      "before": {
+        "wholesale": 4280.0,
+        "retail": 5140.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 3820.0,
+        "retail": 4040.0
+      },
+      "accounting_name": "Дисплей в сборе с тачскрином для iPhone 13 (Черный) - Soft OLED (с привязкой)"
+    },
+    {
+      "sku": "2000000049298",
+      "id": "161d588d-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 13 Pro (Черный) - Soft OLED (с привязкой) (120Гц)",
+      "before": {
+        "wholesale": 4190.0,
+        "retail": 5030.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 4140.0,
+        "retail": 4400.0
+      },
+      "accounting_name": "Дисплей в сборе с тачскрином для iPhone 13 Pro (Черный) - Soft OLED (с привязкой) (120Гц)"
+    },
+    {
+      "sku": "2000000049076",
+      "id": "21269748-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone 13 Pro Max (Черный) - SOFT OLED (с привязкой) (120Гц)",
+      "before": {
+        "wholesale": 4060.0,
+        "retail": 4880.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 4060.0,
+        "retail": 4400.0
+      },
+      "accounting_name": "Дисплей в сборе с тачскрином для iPhone 13 Pro Max (Черный) - SOFT OLED (с привязкой) (120Гц)"
+    },
+    {
+      "sku": "2000000046754",
+      "id": "2c454e3a-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone X (Черный) - Hard OLED (качество Партс)",
+      "before": {
+        "wholesale": 2130.0,
+        "retail": 2560.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 1830.0,
+        "retail": 1930.0
+      },
+      "accounting_name": "Дисплей в сборе с тачскрином для iPhone X (Черный) - Hard OLED (качество Партс)"
+    },
+    {
+      "sku": "2000000046778",
+      "id": "2c454e4a-d6ea-11f1-a2af-00155d01c829",
+      "name": "Дисплей в сборе с тачскрином для iPhone XS (Черный) - Hard OLED (качество Партс)",
+      "before": {
+        "wholesale": 2190.0,
+        "retail": 2630.0,
+        "prices_locked": true,
+        "wholesale_locked": true,
+        "retail_locked": true
+      },
+      "target": {
+        "wholesale": 1830.0,
+        "retail": 1930.0
+      },
+      "accounting_name": "Дисплей в сборе с тачскрином для iPhone XS (Черный) - Hard OLED (качество Партс)"
+    }
+  ]
+}
