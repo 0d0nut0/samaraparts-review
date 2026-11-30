@@ -26,7 +26,11 @@ def decide(product, row, *, now, expires):
         raise ValueError('identity_changed')
     if not product.name.startswith(('Аккумулятор', 'Дисплей')) or '(SP)' in product.name.upper():
         raise ValueError('outside_approved_spare_parts')
-    if any(getattr(product, field) != row['before'][field] for field in LOCKS):
+    effective_locks = {'prices_locked': bool(product.prices_locked)}
+    for field in ('wholesale_locked', 'retail_locked'):
+        value = getattr(product, field)
+        effective_locks[field] = bool(product.prices_locked if value is None else value)
+    if any(effective_locks[field] != row['before'][field] for field in LOCKS):
         raise ValueError('locks_changed')
     current = (money(product.price_opt), money(product.price_base))
     old = (money(row['before']['wholesale']), money(row['before']['retail']))

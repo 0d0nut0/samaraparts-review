@@ -79,3 +79,11 @@ def test_native_private_tariff_mismatch_cannot_be_republished_from_stale_site_va
     assert native_prices_allowed(row,current,types)
     current[('native-guid','private')]={'Цена':620}
     assert not native_prices_allowed(row,current,types)
+
+
+def test_legacy_null_tier_flags_inherit_global_protection_without_being_rewritten():
+    p,mp,row=fixture();p.wholesale_locked=None;p.retail_locked=None
+    now=datetime.now(timezone.utc)
+    assert decide(p,row,now=now,expires=now+timedelta(hours=1))=='update'
+    set_selling_prices(p,mp,row)
+    assert p.prices_locked is True and p.wholesale_locked is None and p.retail_locked is None
