@@ -4,7 +4,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
-from scripts.apply_owner_locked_prices import decide, set_selling_prices
+from scripts.apply_owner_locked_prices import decide, set_selling_prices, native_prices_allowed
 
 
 def fixture():
@@ -60,3 +60,22 @@ def test_expired_unapplied_quote_requires_new_verification():
     p, _, row=fixture();now=datetime.now(timezone.utc)
     with pytest.raises(ValueError,match='expired'):
         decide(p,row,now=now,expires=now-timedelta(seconds=1))
+
+
+def test_startup_publication_waits_for_database_and_migrations():
+    from pathlib import Path
+    source=(Path(__file__).resolve().parents[1]/'deploy/entrypoint.sh').read_text()
+    command='as_app python -m scripts.apply_owner_locked_prices --apply'
+    assert source.count(command)==1
+    assert source.index('as_app alembic upgrade head') < source.index(command)
+    assert source.index(command) < source.index('if [ -n "$TELEGRAM_BOT_TOKEN" ]')
+
+
+def test_native_private_tariff_mismatch_cannot_be_republished_from_stale_site_value():
+    _, _, row=fixture();row['_private_super']='650'
+    types=dict(wholesale='opt',retail='retail',super_wholesale='private')
+    current={('native-guid','opt'):{'Цена':700},('native-guid','retail'):{'Цена':840},
+             ('native-guid','private'):{'Цена':650}}
+    assert native_prices_allowed(row,current,types)
+    current[('native-guid','private')]={'Цена':620}
+    assert not native_prices_allowed(row,current,types)

@@ -66,12 +66,6 @@ fi
 case "$SITE_URL" in https://*) export HTTPS_ONLY="${HTTPS_ONLY:-true}" ;; esac
 
 PGBIN=""
-# Owner explicitly approved this finite list, including existing price locks.
-# It preserves every lock and checks old values/expiry; a restart cannot replay it.
-if ! as_app python -m scripts.apply_owner_locked_prices --apply; then
-    echo 'WARNING: owner-approved locked spare prices require reconciliation' >&2
-fi
-
 BG_PIDS=""
 WEB_PID=""
 shutdown() {
@@ -214,6 +208,12 @@ if ! as_app python -m scripts.publish_1c_existing_six --apply; then
 fi
 else
     echo 'INFO: Startup price publications skipped to prioritize storefront availability'
+fi
+
+# PostgreSQL and migrations must be ready before this finite approved write.
+# Every lock/old-value guard is retained; completed rows cannot replay.
+if ! as_app python -m scripts.apply_owner_locked_prices --apply; then
+    echo 'WARNING: owner-approved locked spare prices require reconciliation' >&2
 fi
 
 BG_PIDS=""

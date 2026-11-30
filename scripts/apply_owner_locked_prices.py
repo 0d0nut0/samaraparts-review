@@ -52,6 +52,16 @@ def set_selling_prices(product, mp, row):
     mp.price_source = 'manual'
 
 
+def native_prices_allowed(row, prices, types):
+    for tier in ('wholesale', 'retail'):
+        value = money(prices.get((row['id'], types[tier]), {}).get('Цена'))
+        if value not in (money(row['before'][tier]), money(row['target'][tier])):
+            return False
+    private = money(prices.get((row['id'], types['super_wholesale']), {}).get('Цена'))
+    expected = money(row.get('_private_super'))
+    return private == expected or expected is None and private in (None, Decimal(0))
+
+
 def check_native(rows):
     from app.config import settings
     from app.services.onec_odata import OneCClient
@@ -73,11 +83,7 @@ def check_native(rows):
             if not card or card['Description'] not in (row['name'], row['accounting_name']):
                 skipped.append(dict(sku=row['sku'], reason='native_identity_changed'))
                 continue
-            native = tuple(money(prices.get((row['id'], types[tier]), {}).get('Цена'))
-                           for tier in ('wholesale', 'retail'))
-            before = tuple(money(row['before'][tier]) for tier in ('wholesale', 'retail'))
-            target = tuple(money(row['target'][tier]) for tier in ('wholesale', 'retail'))
-            if any(value not in (old, new) for value, old, new in zip(native, before, target)):
+            if not native_prices_allowed(row, prices, types):
                 skipped.append(dict(sku=row['sku'], reason='native_price_changed_since_approval'))
             else:
                 safe.append(row)
@@ -125,7 +131,8 @@ async def run(*, apply=False):
                     continue
                 if available.get(product.id, 0) <= 0:
                     raise ValueError('no_available_stock')
-                candidates.append(row)
+                candidates.append({**row, '_private_super': str(product.price_super_opt)
+                                   if product.price_super_opt is not None else None})
             except ValueError as exc:
                 result['skipped'].append(dict(sku=row['sku'], reason=str(exc)))
         candidates, rejected = await asyncio.to_thread(check_native, candidates) if candidates else ([], [])
