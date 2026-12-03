@@ -8,6 +8,7 @@
 {% set bp0 = buyer_prices(moba_price, wholesale, authenticated=(request.state.user is not none), price_type=(request.state.user.effective_price_type if request.state.user else none)) %}{% set total0 = namespace(n=0) %}{% for stock, c in stocks %}{% set total0.n = total0.n + stock.quantity %}{% endfor %}
 {{ seo.product(moba_price, bp0.price, total0.n > 0, path, product_photo(moba_price), moba_price.sp_delivery) }}
 {{ seo.breadcrumbs(seo.crumbs(path) + [(moba_price.name, "/catalog/" ~ sku)]) }}
+<link rel="stylesheet" href="/static/product-detail.css?v=20261203a">
 {% endblock %}
 
 {% block content %}
@@ -22,12 +23,9 @@
 </nav>
 
 <div class="product-layout grid lg:grid-cols-[1fr_380px] gap-6 lg:gap-10 items-start">
-    <div class="min-w-0">
-        <div class="flex items-start gap-4">
-            {% if not photo %}
-            <span class="product-placeholder product-heading-placeholder w-16 h-16 shrink-0 rounded-xl border border-line grid place-items-center">{{ ui.part_icon(moba_price.name, 'w-9 h-9') }}</span>
-            {% endif %}
-            <div class="min-w-0">
+    <div class="product-main min-w-0">
+        <div class="product-heading">
+            <div class="product-identity min-w-0">
                 <h1 class="text-2xl sm:text-[28px] font-bold leading-tight tracking-tight">{{ display_title|public_name }}</h1>
                 <button type="button" class="mt-2 -ml-2 px-2 inline-flex min-h-11 items-center gap-1.5 sku text-[13px] rounded-md hover:text-ink dark:hover:text-night-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal"
                         onclick="navigator.clipboard && navigator.clipboard.writeText('{{ sku|e }}').then(() => toast('Артикул скопирован'))"
@@ -39,18 +37,17 @@
             </div>
         </div>
 
-        {% if photo %}
-        <figure class="product-gallery mt-6 card p-4 bg-white">
-            <a href="{{ photo }}" data-gallery-link aria-label="Увеличить фотографию товара"><img src="{{ photo }}" {% if photo_srcset(photo) %}srcset="{{ photo_srcset(photo) }}" sizes="(max-width:767px) 90vw, 700px"{% endif %} alt="{{ moba_price.name|public_name }}" decoding="async" class="mx-auto max-h-[420px] w-auto object-contain"></a>
-            <figcaption>Нажмите на фото, чтобы рассмотреть деталь</figcaption>
+        <figure class="product-gallery product-detail-gallery mt-6 card p-4{% if not photo %} is-empty{% endif %}" data-product-gallery>
+            {% if photo %}<a href="{{ photo }}" data-gallery-link aria-label="Увеличить фотографию товара"><img data-product-main-image src="{{ photo }}" {% if photo_srcset(photo) %}srcset="{{ photo_srcset(photo) }}" sizes="(max-width:767px) 90vw, 700px"{% endif %} alt="{{ moba_price.name|public_name }}" decoding="async" class="mx-auto max-h-[420px] w-auto object-contain"></a>{% endif %}
+            <div class="product-photo-empty" data-photo-fallback {% if photo %}hidden{% endif %} role="img" aria-label="Фото отсутствует">Фото отсутствует</div>
+            <figcaption data-photo-caption {% if not photo %}hidden{% endif %}>Нажмите на фото, чтобы рассмотреть деталь</figcaption>
         </figure>
         {% if gallery|length > 1 %}
         <ul class="mt-3 grid grid-cols-3 gap-3" aria-label="Дополнительные фотографии">
             {% for image in gallery if image != photo %}
-            <li><a href="{{ image }}" data-gallery-link><img src="{{ image }}" {% if photo_srcset(image) %}srcset="{{ photo_srcset(image) }}" sizes="200px"{% endif %} alt="{{ moba_price.name|public_name }} — фото {{ loop.index + 1 }}" class="w-full h-24 rounded-lg object-contain bg-white" loading="lazy" decoding="async"></a></li>
+            <li><a href="{{ image }}" data-gallery-link><img data-product-thumbnail-image src="{{ image }}" {% if photo_srcset(image) %}srcset="{{ photo_srcset(image) }}" sizes="200px"{% endif %} alt="{{ moba_price.name|public_name }} — фото {{ loop.index + 1 }}" class="w-full h-24 rounded-lg object-contain bg-white" loading="lazy" decoding="async"></a></li>
             {% endfor %}
         </ul>
-        {% endif %}
         {% endif %}
 
         <section class="mt-8" aria-labelledby="stock-title">
@@ -77,7 +74,7 @@
     </div>
 
     <!-- Покупка -->
-    <aside aria-label="Покупка">
+    <aside class="product-buy" aria-label="Покупка">
         <section class="card purchase-panel p-5 sm:p-6 lg:sticky lg:top-24">
         {% if options %}
         <div class="mb-5">
@@ -184,6 +181,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="/static/product-media.js?v=20261203a" defer></script>
 <script>
     function step(d) {
         const el = document.getElementById('qty');

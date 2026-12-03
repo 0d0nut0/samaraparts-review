@@ -1,0 +1,48 @@
+<!doctype html><meta charset="utf-8"><title>Product detail layout regression</title>
+<pre id="result">RUNNING</pre><iframe id="fixture" style="border:0;width:1440px;height:1800px"></iframe>
+<script>
+(async () => {
+  const frame = document.getElementById('fixture');
+  const result = {checks:0, errors:[], legacyDetected:false};
+  const widths = [320,375,390,430,768,1024,1440,1920];
+  const cases = ['absent','one','several','long-preorder','unavailable','damaged'];
+  const inspect = doc => {
+    const errors = [], title=doc.querySelector('h1'), main=doc.querySelector('.product-main');
+    const buy=doc.querySelector('.product-buy'), layout=doc.querySelector('.product-layout');
+    const t=title.getBoundingClientRect(), m=main.getBoundingClientRect(), b=buy.getBoundingClientRect(), l=layout.getBoundingClientRect();
+    if(t.width < m.width*.9 || t.width < 220) errors.push('title column collapsed');
+    if(doc.documentElement.scrollWidth > doc.defaultView.innerWidth+1) errors.push('page overflows viewport');
+    if(t.left < b.right-1 && t.right > b.left+1 && t.top < b.bottom-1 && t.bottom > b.top+1) errors.push('purchase overlaps title');
+    if(t.right > m.right+1 || b.right > l.right+1) errors.push('content escapes its grid column');
+    if(doc.defaultView.innerWidth >= 1024 && (m.width < l.width*.5 || b.left < m.right)) errors.push('desktop columns overlap or collapse');
+    if(doc.defaultView.innerWidth < 1024 && b.top < m.bottom-1) errors.push('mobile purchase overlaps main content');
+    const gallery=doc.querySelector('[data-product-gallery]');
+    if(gallery.classList.contains('is-empty') && gallery.getBoundingClientRect().height>190) errors.push('empty photo creates excessive height');
+    return errors;
+  };
+  try {
+    for(const name of [...cases,'legacy']) {
+      await new Promise(resolve => { frame.onload=resolve;frame.src='/case/'+name; });
+      const doc=frame.contentDocument;
+      await doc.fonts.ready;
+      for(const dark of [false,true]) {
+        doc.documentElement.classList.toggle('dark',dark);
+        for(const width of widths) {
+          frame.style.width=width+'px';
+          await new Promise(resolve=>setTimeout(resolve,30));
+          const errors=inspect(doc);
+          if(name==='legacy') { if(errors.includes('title column collapsed')) result.legacyDetected=true; continue; }
+          result.checks++;
+          if(errors.length) result.errors.push({name,dark,width,errors});
+          const fallback=doc.querySelector('[data-photo-fallback]');
+          const empty=['absent','long-preorder','unavailable','damaged'].includes(name);
+          if(fallback.hidden===empty) result.errors.push({name,dark,width,error:'wrong photo fallback state'});
+          if(name==='several' && doc.querySelectorAll('[data-product-thumbnail-image]').length!==1) result.errors.push({name,error:'missing additional photograph'});
+        }
+      }
+    }
+  } catch(error) { result.errors.push({exception:String(error)}); }
+  document.getElementById('result').textContent=JSON.stringify(result);
+  document.documentElement.dataset.layoutComplete='true';
+})();
+</script>
