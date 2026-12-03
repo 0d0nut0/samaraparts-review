@@ -9,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from types import SimpleNamespace
 
-from app.services.competitive_pricing import Offers, candidates, locked, source_for, same_conditions, comparable, reviewed_market_ceiling, target_price, display_terms, owner_price_hold
+from app.services.competitive_pricing import Offers, candidates, locked, source_for, same_conditions
 from app.services.price_matching import identity_conflicts, battery_codes, normalize_name
 from app.services.service_original import part_key
 from app.services.sp_offers import norm, FEED
@@ -46,90 +46,6 @@ def verified_legacy_name(p, name, printed, policy):
     return row
 
 
-def reviewed_housing_alias(legacy):
-    """The owner's worksheet labels these OEM housings 'premium full'.
-
-    Called only after current 1C GUID/print-name verification. A supplied alias
-    must still agree on model, colour and condition; OEM is not changed globally.
-    """
-    name, alias = legacy.get('name', ''), legacy.get('moba_name', '')
-    if (legacy.get('quality', '').casefold().strip() == 'premium full'
-            and name.casefold().startswith('корпус ')
-            and alias.casefold().startswith('корпус ')
-            and re.search(r'\boem\b', name, re.I)
-            and re.search(r'\bпремиум\b', alias, re.I)
-            and comparable(re.sub(r'\boem\b', 'Премиум', name, flags=re.I), alias)):
-        return alias
-    return None
-
-
-def display_hardware_codes(name, *, first_only=False):
-    codes = []
-    for group in re.findall(r'\(([^)]+)\)', name):
-        parts = group.split('/')[:1] if first_only else group.split('/')
-        for part in parts:
-            code = part.strip()
-            if re.fullmatch(r'(?=[A-Za-z0-9-]*\d)[A-Za-z][A-Za-z0-9-]{2,20}', code):
-                codes.append(code)
-    return codes
-
-
-def reviewed_display_alias(legacy):
-    """Preserve the owner's explicit OLED brand/series from the worksheet."""
-    name, quality = legacy.get('name', ''), legacy.get('quality', '')
-    alias = legacy.get('moba_name', '')
-    if (quality.casefold() in ('original', 'original with frame')
-            and name.casefold().startswith(('дисплей ', 'дисплейный модуль '))
-            and alias.casefold().startswith('дисплей ')
-            and re.search(r'\bOR\b', name, re.I)
-            and re.search(r'\bOR\b', alias, re.I)
-            and display_terms(alias) - {'безрамки'} <= display_terms(name)
-            and comparable(name, alias)):
-        # This is a current-GUID/print-name verified owner mapping. Keep the
-        # supplied model list, original grade and frame configuration intact.
-        # Retain explicit hardware codes from 1C even if an old supplier alias
-        # omitted them. A BG7n module must not become KJ5 merely through grammar.
-        for code in display_hardware_codes(name, first_only=True)[:1]:
-            if code.casefold() not in alias.casefold():
-                alias += ' (' + code + ')'
-        return alias
-    if not name.casefold().startswith('дисплей ') or not re.search(r'\b(?:soft|hard)\s*oled\b', quality, re.I):
-        return None
-    marks = re.findall(r'\b(?:kelai|ruiju|dd|gx)\b|1:1', quality, re.I)
-    if len(marks) != 1:
-        return None
-    alias = re.sub(r'\((?:1:1\s+)?качество\s+(?:партс|sota)\)', '', name, flags=re.I)
-    mark = marks[0]
-    if mark.casefold() not in alias.casefold():
-        alias += ' ' + mark
-    return alias
-
-
-def reviewed_cover_alias(legacy):
-    name, alias = legacy.get('name', ''), legacy.get('moba_name', '')
-    # Worksheet row 3699 omitted Max in its supplier name. The own SKU and
-    # current 1C print name both identify 13 Pro Max; preserve its explicit
-    # narrow camera opening and Premium grade, not the wide monolithic cover.
-    if (legacy.get('sku') == '2000000018294'
-            and name == 'Задняя крышка для iPhone 13 Pro Max (Черный) - Премиум'
-            and legacy.get('print_name') == 'Задняя крышка iPhone 13 Pro Max (Черный) - Прем'
-            and legacy.get('quality') == 'orig'
-            and alias == 'Задняя крышка для iPhone 13 Pro Серый (стекло, узкий вырез под камеру, логотип) - Премиум'):
-        return alias.replace('iPhone 13 Pro Серый', 'iPhone 13 Pro Max Серый')
-    if (legacy.get('quality', '').casefold().strip() == 'orig full'
-            and name.casefold().startswith('задняя крышка ')
-            and alias.casefold().startswith('задняя крышка ')
-            and re.search(r'премиум\s+в\s+сборе', name, re.I)
-            and re.search(r'в\s+сборе\s+со\s+стеклом\s+камеры', alias, re.I)
-            and comparable(name, alias)):
-        return alias
-    return None
-
-
-def ml_series(name):
-    return set(m.casefold() for m in re.findall(r'\b(?:kelai|ruiju|rj|ku|dd|gx)\b|1:1', name, re.I))
-
-
 def match_catalogue(products, categories, quantities, policies, evidence, sp,
                     regional, ml, sota, full_name, previous=None, print_names=None):
     """Assess every product; reuse unchanged identities, never write a selling price."""
@@ -152,7 +68,6 @@ def match_catalogue(products, categories, quantities, policies, evidence, sp,
         meta = dict(sku=p.sku, id=p.onec_id, name=p.name, full_name=name,
                     source=source, quantity=str(quantities.get(p.id, 0)),
                     active=bool(getattr(p, 'is_active', 1)),
-                    owner_manual_pending=owner_price_hold(p),
                     wholesale_locked=locked(p, 'wholesale'), retail_locked=locked(p, 'retail'))
         if source == 'excluded':
             counts['excluded'] += 1
@@ -171,12 +86,6 @@ def match_catalogue(products, categories, quantities, policies, evidence, sp,
         aliases = [name]
         if legacy.get('name'):
             aliases.append(legacy['name'])
-        housing_alias = reviewed_housing_alias(legacy)
-        if housing_alias:
-            aliases.append(housing_alias)
-        cover_alias = reviewed_cover_alias(legacy)
-        if cover_alias:
-            aliases.append(cover_alias)
         if verified_print and same_conditions(name, verified_print):
             alias = re.sub(r'^ДМ\s+', 'Дисплей ', verified_print, flags=re.I)
             aliases.append(alias)
@@ -194,10 +103,7 @@ def match_catalogue(products, categories, quantities, policies, evidence, sp,
                 if re.search(r'\bпартс\b', alias, re.I):
                     aliases.append(re.sub(r'(?:качество\s+)?\bпартс\b', 'качество Sota', alias, flags=re.I))
         aliases = list(dict.fromkeys(aliases))
-        display_alias = reviewed_display_alias(legacy) if source in ('ml-mos', 'regional') else None
-        if display_alias:
-            aliases = [display_alias] if source == 'ml-mos' else list(dict.fromkeys([*aliases, display_alias]))
-        sig = digest([19, p.onec_id, aliases, source, saved.get('moba_name'),
+        sig = digest([10, p.onec_id, aliases, source, saved.get('moba_name'),
                       saved.get('competitive'), binding, revision])
         prior = cached.get(p.sku, {})
         if prior.get('match_signature') == sig:
@@ -219,21 +125,12 @@ def match_catalogue(products, categories, quantities, policies, evidence, sp,
                     row.update(matched=True, references=[dict(vendor='Sota', name=binding['name'],
                                url=binding['url'], available=False)])
             if not row['matched']:
-                indexes = [ml_reference, reference, sota_reference] if source == 'ml-mos' else [sota_reference, reference] if source == 'sota' else [reference, sota_reference]
+                indexes = [ml_reference, reference, sota_reference] if source == 'ml-mos' else [reference, sota_reference]
                 hits = []
-                # Exhaust the allowed price source across all verified aliases
-                # before accepting an identity-only fallback from another seller.
-                for index in indexes:
-                    for alias in aliases:
-                        product = SimpleNamespace(name=alias, onec_id=p.onec_id, sku=p.sku)
+                for alias in aliases:
+                    product = SimpleNamespace(name=alias, onec_id=p.onec_id, sku=p.sku)
+                    for index in indexes:
                         hits = candidates(product, index, saved if alias == name or alias == legacy.get('name') else {})
-                        if display_alias:
-                            hits = [hit for hit in hits if comparable(display_alias, hit['name'])]
-                            required_codes = {c.casefold().replace('-', '') for c in display_hardware_codes(display_alias, first_only=True)[:1]}
-                            hits = [hit for hit in hits if required_codes <= {c.replace('-', '') for c in re.findall(r'\b[a-z][a-z0-9]*(?:-[a-z0-9]+)*\b', hit['name'].casefold())}]
-                        if index is ml_reference:
-                            marks = ml_series(alias)
-                            hits = [hit for hit in hits if marks and marks == ml_series(hit['name'])]
                         if alias != name:
                             hits = [hit for hit in hits if 'frame' not in identity_conflicts(name, hit['name'])]
                         if hits:
@@ -251,31 +148,13 @@ def match_catalogue(products, categories, quantities, policies, evidence, sp,
                             if 'basket' in hit:
                                 available = available and hit['basket'].get('in_stock', 0) > 0
                         policy_source = vendor == 'Sota' if source == 'sota' else vendor == 'ML-MOS' if source == 'ml-mos' else vendor in ('Moba', 'Liberti', 'Профи')
-                        catalogue_quote = vendor == 'Moba' and bool(hit.get('meta', {}).get('allow_catalogue_quote'))
-                        ready = (available or catalogue_quote) and policy_source and bool(hit.get('wholesale') or hit.get('retail'))
+                        ready = available and policy_source and bool(hit.get('wholesale') or hit.get('retail'))
                         row['price_ready'] |= ready
                         row['references'].append(dict(vendor=vendor, article=hit['article'] if vendor != 'Sota' else None,
                             name=hit['name'], url=hit.get('url') or hit.get('link'), available=available,
-                            benchmark_without_stock=bool(catalogue_quote and not available),
                             wholesale=str(hit['wholesale']) if policy_source and hit.get('wholesale') else None,
                             retail=str(hit['retail']) if policy_source and hit.get('retail') else None))
-            if not row['price_ready']:
-                ceiling = reviewed_market_ceiling(SimpleNamespace(name=name, onec_id=p.onec_id, sku=p.sku), ml if source == 'ml-mos' else regional, source)
-                if ceiling:
-                    row['comparison_kind'] = 'commercial_ceiling'
-                    for quote in [ceiling, *ceiling.get('meta', {}).get('additional_quotes', [])]:
-                        available = bool(quote.get('meta', {}).get('available', quote.get('quantity', 0) > 0))
-                        if 'basket' in quote:
-                            available = available and quote['basket'].get('in_stock', 0) > 0
-                        catalogue_quote = bool(quote.get('meta', {}).get('allow_catalogue_quote'))
-                        row['price_ready'] |= bool((available or catalogue_quote) and (quote.get('wholesale') or quote.get('retail')))
-                        row['references'].append(dict(vendor=quote.get('vendor', 'Moba'), article=quote['article'], name=quote['name'],
-                            url=quote.get('url') or quote.get('link'), available=available,
-                            benchmark_without_stock=bool(catalogue_quote and not available),
-                            wholesale=str(quote['wholesale']) if quote.get('wholesale') else None,
-                            retail=str(quote['retail']) if quote.get('retail') else None,
-                            comparison_note=ceiling['meta']['comparison_note']))
-            row['reason'] = 'owner_requested_market_ceiling' if row.get('comparison_kind') == 'commercial_ceiling' else ('matched' if row['price_ready'] else 'identity_without_current_policy_quote') if row['matched'] else 'no_confirmed_equivalent'
+            row['reason'] = ('matched' if row['price_ready'] else 'identity_without_current_policy_quote') if row['matched'] else 'no_confirmed_equivalent'
         counts['matched' if row['matched'] else 'unmatched'] += 1
         if row['matched'] and protected:
             counts['locked_matched'] += 1
@@ -298,7 +177,7 @@ def catalogue_cost_check(catalogue, products, costs):
         allowed = ('Sota',) if row['source'] == 'sota' else ('ML-MOS',) if row['source'] == 'ml-mos' else ('Moba', 'Liberti', 'Профи')
         quotes = [Decimal(r['wholesale']) for r in row['references']
                   if r['vendor'] in allowed and r.get('wholesale')
-                  and (row['source'] == 'sota' or r['available'] or (r['vendor'] == 'Moba' and r.get('benchmark_without_stock')))]
+                  and (row['source'] == 'sota' or r['available'])]
         if not quotes:
             continue
         cost = costs.get(row['id'])
@@ -306,10 +185,9 @@ def catalogue_cost_check(catalogue, products, costs):
             unknown.append(row['sku'])
             continue
         market = (min(quotes) / 10).to_integral_value(rounding=ROUND_FLOOR) * 10
-        target, _ = target_price(None, min(quotes), cost, direct=row['source'] == 'sota', discount_required=row['source'] == 'ml-mos')
-        if target is not None and target < cost:
+        if market < cost:
             p = products[row['sku']]
             losses.append(dict(name=p.name, sku=p.sku, cost=str(cost),
                                current=str(p.price_opt) if p.price_opt is not None else None,
-                               market=str(market), target=str(target), loss=str(cost - target)))
+                               market=str(market), loss=str(cost - market)))
     return dict(losses=losses, unknown_cost_products=unknown)

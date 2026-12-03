@@ -2483,11 +2483,11 @@ async def competitive_price_losses(admin: User = Depends(require())):
     rows=json.loads(path.read_text()).get('losses',[]) if path.exists() else []
     out=io.StringIO()
     writer=csv.writer(out,delimiter=';')
-    writer.writerow(['Наименование','Артикул','Себестоимость','Текущая оптовая цена','Цена конкурента','Целевой ОПТ','Убыток при целевой цене'])
+    writer.writerow(['Наименование','Артикул','Себестоимость','Текущая оптовая цена','Рыночная цена','Убыток на единицу'])
     for row in rows:
         # Avoid spreadsheet formula interpretation of imported supplier names.
         text=str(row['name'])
         if text.startswith(('=','+','-','@')):text="'"+text
-        writer.writerow([text,row['sku'],row['cost'],row['current'],row['market'],row.get('target',row['market']),row['loss']])
+        writer.writerow([text,row['sku'],row['cost'],row['current'],row['market'],row['loss']])
     return Response(out.getvalue().encode('utf-8-sig'),media_type='text/csv',
                     headers={'Content-Disposition':'attachment; filename=parts-losses.csv','Cache-Control':'no-store'})

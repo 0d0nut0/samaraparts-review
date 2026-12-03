@@ -1,0 +1,30 @@
+<section class="sp-promo" data-sp-promo aria-label="Актуальные предложения ПАРТС">
+    <div class="sp-promo-slides">
+        {% for slide in promotions %}
+        <article class="sp-promo-slide" data-sp-slide="{{ slide.id }}" data-group="{{ slide.group }}" data-theme="{{ slide.theme }}" {% if not loop.first %}hidden{% endif %}>
+            <div class="sp-promo-copy">
+                <span class="sp-promo-kicker">{{ slide.kicker }}</span>
+                <h2>{{ slide.title }}</h2>
+                <p>{{ slide.lead }}</p>
+                <div class="sp-promo-stock">
+                    {% if slide.local %}<span>{{ slide.local }} поз. в наличии в Самаре</span>{% endif %}
+                    {% if slide.preorder %}<span>{{ slide.preorder }} поз. под заказ</span>{% endif %}
+                    {% if not slide.local and not slide.preorder %}<span>Наличие и сроки — в карточках</span>{% endif %}
+                </div>
+                <a class="sp-promo-link" href="{{ slide.url }}" data-sp-link>{{ slide.cta }} <span aria-hidden="true">↗</span></a>
+            </div>
+            {% if slide.image %}<img class="sp-promo-photo" src="{{ slide.image }}" alt="" width="210" height="210" {% if not loop.first %}loading="lazy"{% endif %} decoding="async">
+            {% else %}<div class="sp-promo-mark" aria-hidden="true">{{ slide.mark }}<span>.</span></div>{% endif %}
+        </article>
+        {% endfor %}
+    </div>
+    {% if promotions|length > 1 %}
+    <div class="sp-promo-controls" data-sp-controls hidden>
+        <div class="sp-promo-dots" aria-label="Выбор предложения">{% for slide in promotions %}<button type="button" data-sp-dot="{{ loop.index0 }}" aria-label="{{ slide.title }}" {% if loop.first %}aria-current="true"{% endif %}></button>{% endfor %}</div>
+        <button type="button" data-sp-prev aria-label="Предыдущее предложение">←</button>
+        <span data-sp-position aria-live="off">1 / {{ promotions|length }}</span>
+        <button type="button" data-sp-next aria-label="Следующее предложение">→</button>
+        <button type="button" data-sp-toggle aria-pressed="false" aria-label="Приостановить автоматическую смену">Ⅱ</button>
+    </div>
+    {% endif %}
+</section>

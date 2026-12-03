@@ -2,7 +2,7 @@
 {% import "_ui.html" as ui with context %}
 {% block title %}{% if q %}«{{ q }}» — поиск{% elif node %}{{ node.name }} — купить в {{ shop.cities_in }}{% else %}Запчасти для ремонта в Самаре{% endif %}{% if page > 1 %}, стр. {{ page }}{% endif %} | ПАРТС{% endblock %}
 {% block description %}{% if node %}{{ node.name }}: {{ total }} позиций. Реальное наличие, розничные и оптовые цены. Самовывоз и доставка.{% else %}{{ super() }}{% endif %}{% endblock %}
-{% block head %}{% if is_home %}{{ seo.organization() }}{% endif %}{% if node %}{{ seo.breadcrumbs(seo.crumbs(path)) }}{% endif %}{% endblock %}
+{% block head %}{% if is_home %}{{ seo.organization() }}{% endif %}{% if node %}{{ seo.breadcrumbs(seo.crumbs(path)) }}{% endif %}{% if promotions %}<link rel="stylesheet" href="/static/sp-promo.css?v=2"><script defer src="/static/sp-promo.js?v=2"></script>{% endif %}{% endblock %}
 {% block content %}
 {% if is_home %}
 <section class="home-intro" aria-labelledby="home-title">
@@ -12,6 +12,7 @@
 <nav class="home-categories" aria-label="Основные категории">
 {% for item in home_categories %}<a href="/catalog?cat={{ item.slug|urlencode }}"><strong>{{ item.home_label }}</strong><span>{{ item.count }} позиций <span aria-hidden="true">↗</span></span></a>{% endfor %}
 </nav>
+{% if promotions %}{% include '_homepage_promotions.html' %}{% endif %}
 <div class="catalog-heading"><h2>Новые поступления</h2><a href="/catalog?sort=newest">Весь каталог →</a></div>
 {% else %}
 <nav class="catalog-crumbs" aria-label="Вы здесь"><a href="/catalog">Каталог</a>{% for n in path %}<span aria-hidden="true">/</span>{% if loop.last %}<span>{{ n.name }}</span>{% else %}<a href="/catalog?cat={{ n.slug|urlencode }}">{{ n.name }}</a>{% endif %}{% endfor %}</nav>

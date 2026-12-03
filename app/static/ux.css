@@ -240,3 +240,30 @@
 .shop-view .purchase-panel [aria-label="Варианты дисплея"]>a>span:last-child { margin-top:0; text-align:right; }
 
 .shop-view button[aria-label="Больше"],.shop-view button[aria-label="Меньше"] { color:var(--brand-text); }
+
+/* Retain the live, stock-aware campaign component within the compact home. */
+.shop-view .sp-promo { background:#174a37; border:1px solid #32624c; border-radius:12px; margin:0 0 26px; --accent:#f1d799; }
+.shop-view .sp-promo::before { display:none; }
+.shop-view .sp-promo-slide { grid-template-columns:minmax(0,1fr) auto; gap:24px; padding:20px 24px 12px; min-height:150px; }
+.shop-view .sp-promo-kicker { font-size:10px; margin-bottom:6px; }
+.shop-view .sp-promo h2 { font-size:25px; margin-bottom:6px; }
+.shop-view .sp-promo p { margin-bottom:6px; max-width:650px; }
+.shop-view .sp-promo-stock { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:12px; }
+.shop-view .sp-promo-photo { width:120px; height:120px; border-radius:8px; box-shadow:none; }
+.shop-view .sp-promo-mark { display:none; }
+.shop-view .sp-promo-controls { padding:0 20px 10px; }
+@media(max-width:639px) {
+ .shop-view .sp-promo-slide { padding:16px 14px 8px; gap:12px; min-height:190px; }
+ .shop-view .sp-promo h2 { font-size:21px; }
+ .shop-view .sp-promo p { font-size:12px; }
+ .shop-view .sp-promo-stock { font-size:11px; gap:4px; }
+ .shop-view .sp-promo-photo { width:72px; height:84px; }
+ .shop-view .sp-promo-controls { padding:0 10px 8px; }
+ .shop-view .sp-promo-dots button { min-width:17px; }
+}
+
+.account-shell .account-order-items { grid-template-columns:minmax(0,1fr); min-width:0; }
+.account-order-items>li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; }
+.account-order-items a { white-space:normal; overflow-wrap:anywhere; }
+.account-shell details>summary { flex-wrap:wrap; }
+.account-shell details>summary>.price { margin-left:auto; }

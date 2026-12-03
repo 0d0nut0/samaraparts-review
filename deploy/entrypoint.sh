@@ -210,16 +210,6 @@ else
     echo 'INFO: Startup price publications skipped to prioritize storefront availability'
 fi
 
-# PostgreSQL and migrations must be ready before this finite approved write.
-# Every lock/old-value guard is retained; completed rows cannot replay.
-if ! as_app python -m scripts.apply_owner_locked_prices --apply; then
-    echo 'WARNING: owner-approved locked spare prices require reconciliation' >&2
-fi
-
-if ! as_app python -m scripts.apply_owner_locked_prices --batch kelai-fhd --apply; then
-    echo 'WARNING: owner-approved Kelai FHD prices require reconciliation' >&2
-fi
-
 BG_PIDS=""
 if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ "${RUN_BOT:-1}" = "1" ]; then
     # Бот в фоне; упал — перезапускаем через 10 с (сеть, Telegram недоступен)

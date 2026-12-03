@@ -24,9 +24,6 @@ from app.services.competitive_pricing import (
     target_price,
     match_offer,
     candidates,
-    reviewed_market_ceiling,
-    catalogue_price_candidates,
-    owner_price_hold,
 )
 from app.services.onec_lock import sync_lock
 from app.services.onec_odata import OneCClient, changed_price_rows
@@ -125,29 +122,31 @@ def sources():
     regional = []
     regional_catalogue = []
     for row in data["products"]:
-        # Owner confirmed 28.11: use the published Samara catalogue quote even
-        # when the supplier has no stock. This never changes our own stock.
-        reference_row = dict(row, wholesale=row.get("discountPrice"),
-                             retail=row.get("price"), vendor="Moba",
-                             meta={**row.get("meta", {}), "allow_catalogue_quote": True})
+        reference_row = dict(row, wholesale=row.get("discountPrice"), retail=row.get("price"), vendor="Moba")
         regional_catalogue.append(reference_row)
-        if any(value is not None and D(str(value)) > 0
-               for value in (row.get("discountPrice"), row.get("price"))):
-            regional.append(reference_row)
+        if (
+            row["meta"]["available"]
+            and not row["meta"]["delivery"]
+            and row["basket"]["in_stock"] > 0
+        ):
+            regional.append(
+                dict(
+                    row,
+                    wholesale=row.get("discountPrice"),
+                    retail=row.get("price"),
+                    vendor="Moba",
+                )
+            )
     ml = []
-    reviewed_quotes = Path("deploy/reviewed_competitor_quotes.json")
-    if settings.COMPETITOR_FEED_URL or reviewed_quotes.is_file():
-        # Operator feed or manually reviewed quotes; never search-page scraping.
+    if settings.COMPETITOR_FEED_URL:
+        # An operator-provided authorized feed, never Poisk search-page scraping.
         try:
             feed_path = FOLDER / (
                 "quotes-"
-                + sha256((settings.COMPETITOR_FEED_URL or "reviewed").encode()).hexdigest()[:12]
+                + sha256(settings.COMPETITOR_FEED_URL.encode()).hexdigest()[:12]
                 + ".json"
             )
-            if not settings.COMPETITOR_FEED_URL:
-                feed = json.loads(reviewed_quotes.read_text())
-                errors["regional_feed"] = "Вручную проверенные котировки; массовые прайсы Liberti и Профи пока не подключены"
-            elif (
+            if (
                 feed_path.exists()
                 and datetime.now(timezone.utc).timestamp() - feed_path.stat().st_mtime
                 < 3600
@@ -172,12 +171,6 @@ def sources():
             ) - stamp <= timedelta(hours=24):
                 raise ValueError("Устаревший прайс конкурентов")
             for row in feed["offers"]:
-                try:
-                    observed = datetime.fromisoformat(row.get('observed_at', feed['observed_at']))
-                    if observed.tzinfo is None or not timedelta(0) <= datetime.now(timezone.utc) - observed <= timedelta(hours=24):
-                        continue
-                except (ValueError, TypeError):
-                    continue
                 if (
                     row["vendor"] not in ("Liberti", "Профи", "ML-MOS")
                     or not row.get("article")
@@ -237,18 +230,16 @@ def full_name(product):
 
 
 def accounting_names():
-    """Refresh 1C print names within 15 minutes of a rename or new receipt."""
-    path = FOLDER / 'onec-catalogue-names-v2.json'
-    if path.exists() and datetime.now(timezone.utc).timestamp() - path.stat().st_mtime < 900:
+    """Read verified 1C print-name aliases once daily, independently of selling prices."""
+    path = FOLDER / 'onec-catalogue-names.json'
+    if path.exists() and datetime.now(timezone.utc).timestamp() - path.stat().st_mtime < 86400:
         return json.loads(path.read_text())
     client = OneCClient(settings.ONEC_ODATA_URL, settings.ONEC_ODATA_LOGIN, settings.ONEC_ODATA_PASSWORD)
     try:
         rows = client.rows('Catalog_Номенклатура', {
             '$filter': 'IsFolder eq false and DeletionMark eq false',
-            '$select': 'Ref_Key,Description,НаименованиеПолное', '$orderby': 'Ref_Key'})
+            '$select': 'Ref_Key,Description,НаименованиеПолное'})
         names = {r['Ref_Key']: r for r in rows}
-        if not rows or len(names) != len(rows):
-            raise ValueError('1С вернула пустой каталог или повторяющиеся идентификаторы названий')
         save_private(path, names)
         return names
     finally:
@@ -268,7 +259,6 @@ def signature(product, qty):
     return sha256(
         json.dumps(
             [
-                "2026-11-29-price-source-before-identity-fallback",
                 product.name,
                 full_name(product),
                 product.onec_id,
@@ -332,9 +322,6 @@ def execute(force=False, apply=False):
             from app.services.catalogue_matching import verified_legacy_name
             from app.services.service_original import part_key
             for p in products:
-                if owner_price_hold(p):
-                    counts['owner_manual_pending'] += 1
-                    continue
                 printed = printed_names.get(p.onec_id, {})
                 complete_name = printed.get('НаименованиеПолное') if printed.get('Description') in (full_name(p), p.name) else None
                 legacy = verified_legacy_name(p, full_name(p), printed, policies.get(p.sku, {}))
@@ -377,8 +364,6 @@ def execute(force=False, apply=False):
             summary["source_rows"] = {
                 "regional": len(regional.products),
                 "sota_names": len(sota),
-                "ml_mos": len(ml.products),
-                "ml_mos_catalogue": len(ml.catalogue().products),
             }
             from app.services.catalogue_matching import match_catalogue
             match_path = FOLDER / 'catalogue-matches.json'
@@ -456,16 +441,13 @@ def execute(force=False, apply=False):
                                 if len(confirmed) == 1:
                                     pair, available = confirmed[0]
                     else:
-                        # Reuse the fresh, guarded catalogue decision, including
-                        # verified worksheet frame/quality information. A second
-                        # raw-name search must not bypass those constraints.
-                        matches = catalogue_price_candidates(
-                            SimpleNamespace(name=full_name(p), onec_id=p.onec_id, sku=p.sku),
-                            catalogue_by_sku.get(p.sku, {}), ml if source == 'ml-mos' else regional, source)
-                        if not matches:
-                            ceiling = reviewed_market_ceiling(SimpleNamespace(name=full_name(p), onec_id=p.onec_id, sku=p.sku), ml if source == 'ml-mos' else regional, source)
-                            if ceiling:
-                                matches = [ceiling, *ceiling.get('meta', {}).get('additional_quotes', [])]
+                        matches = candidates(
+                            SimpleNamespace(
+                                name=full_name(p), onec_id=p.onec_id, sku=p.sku
+                            ),
+                            ml if source == 'ml-mos' else regional,
+                            saved,
+                        )
                         if matches:
                             offer = min(
                                 matches,
@@ -521,7 +503,7 @@ def execute(force=False, apply=False):
                         old = selling_price(old)
                         market = D(str(value)) if value is not None else None
                         target, status = target_price(
-                            old, market, costs.get(p.onec_id), direct=source == "sota", discount_required=source == 'ml-mos'
+                            old, market, costs.get(p.onec_id), direct=source == "sota"
                         )
                         statuses[tier] = status
                         if status == "loss" and tier == "wholesale":
@@ -579,7 +561,6 @@ def execute(force=False, apply=False):
                                 name=full_name(p),
                                 article=offer["article"] if offer else None,
                                 supplier_name=offer["name"] if offer else None,
-                                comparison_kind=offer.get('meta', {}).get('comparison_kind', 'equivalent') if offer else None,
                                 source=source,
                                 status=statuses,
                                 available=available,

@@ -183,45 +183,13 @@ async def exchange(request: Request, type: str = "", mode: str = "", filename: s
 
 
 @router.get('/1c/prices')
-async def calculated_prices(request: Request, db: AsyncSession = Depends(get_db), include_matches: bool = False, include_stock: bool = False):
+async def calculated_prices(request: Request, db: AsyncSession = Depends(get_db), include_matches: bool = False):
     from fastapi.responses import JSONResponse
     if not settings.ONEC_EXCHANGE_ENABLED:
         return _text('Обмен выключен', 404)
     if not _check_basic_auth(request):
         return _text('Требуется авторизация обмена', 401)
     payload = await onec_exchange.price_feed(db)
-    # Protected exchange audit for the finite, explicitly approved reductions.
-    # This is application publication state; no host logs or credentials.
-    import json
-    owner_folder = Path('var/onec-sync')
-    owner_result = owner_folder / 'owner-locked-prices-3172cfd290ba.result.json'
-    if owner_result.is_file():
-        saved = json.loads(owner_result.read_text())
-        payload['owner_price_batch'] = {k: saved[k] for k in
-            ('state', 'error', 'detail', 'checked_at', 'applied', 'updated', 'already', 'skipped') if k in saved}
-    fhd_result = owner_folder / 'owner-kelai-fhd-prices-20261130.result.json'
-    if fhd_result.is_file():
-        saved = json.loads(fhd_result.read_text())
-        payload['owner_kelai_fhd_batch'] = {k: saved[k] for k in
-            ('state', 'error', 'detail', 'checked_at', 'applied', 'updated', 'already', 'skipped') if k in saved}
-    if include_stock:
-        # Physical stock is verified in 1C; the site publishes availability after
-        # local order holds. No customer or order identifiers leave this endpoint.
-        from sqlalchemy import select, func
-        from app.models import Product, Stock, City, Order, OrderItem
-        from app.models.order import OrderStatus
-        held = {(pid, cid): int(qty) for pid, cid, qty in (await db.execute(
-            select(OrderItem.product_id, Order.city_id, func.sum(OrderItem.quantity))
-            .join(Order, Order.id == OrderItem.order_id)
-            .where(Order.status != OrderStatus.CANCELLED)
-            .group_by(OrderItem.product_id, Order.city_id))).all()}
-        rows = (await db.execute(select(Product.id, Product.onec_id, Product.sku,
-                                       City.id, City.name, Stock.quantity)
-                    .join(Stock, Stock.product_id == Product.id)
-                    .join(City, City.id == Stock.city_id))).all()
-        payload['stock'] = [dict(id=guid, sku=sku, city=city, available=qty,
-                                local_hold=held.get((pid,cid),0))
-                           for pid,guid,sku,cid,city,qty in rows if guid]
     if settings.COMPETITIVE_PRICING_ENABLED:
         import json
         folder = Path('var/competitive-prices')

@@ -45,8 +45,8 @@
     {% if css_build %}<link rel="stylesheet" href="/static/build/app.css?v={{ css_build }}">{% endif %}
     <link rel="stylesheet" href="/static/storefront.css?v=20261116photos2">
     <script src="/static/storefront.js?v=20261116final1" defer></script>
-    <link rel="stylesheet" href="/static/ux.css?v=20261202a">
-    <script src="/static/catalog-ux.js?v=20261202a" defer></script>
+    <link rel="stylesheet" href="/static/ux.css?v=20261203c">
+    <script src="/static/catalog-ux.js?v=20261203c" defer></script>
     {% if request.url.path.startswith('/admin') %}<link rel="stylesheet" href="/static/admin_refinements.css?v=20261108a">{% endif %}
 </head>
 <body class="min-h-screen flex flex-col {{ 'staff-view' if request.url.path.startswith('/admin') else 'shop-view' }}">

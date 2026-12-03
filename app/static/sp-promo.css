@@ -1,0 +1,33 @@
+.sp-promo{--accent:#b9ef77;--glow:#30533b;position:relative;min-width:0;align-self:stretch;background:radial-gradient(ellipse at 86% 30%,var(--glow),#121a17 65%);color:#f6faf4;border:1px solid #335347;border-radius:20px;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;justify-content:center;transition:background .35s ease}
+.sp-promo[data-theme=iphone]{--accent:#d2e7fb;--glow:#344b62}
+.sp-promo[data-theme=android]{--accent:#b9ef77;--glow:#30533b}
+.sp-promo[data-theme=stock]{--accent:#ffe0a6;--glow:#645033}
+.sp-promo[data-theme=accessories]{--accent:#e0d1ff;--glow:#504068}
+.sp-promo::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(120deg,transparent 0 42px,#ffffff08 43px,transparent 44px 85px);mask-image:linear-gradient(90deg,transparent,#000)}
+.sp-promo [hidden]{display:none!important}
+.sp-promo-slides{min-width:0}
+.sp-promo-slide{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr);align-items:center;gap:14px;padding:24px;min-height:290px;animation:parts-promo-in .45s ease both}
+.sp-promo-copy{min-width:0;position:relative;z-index:1}
+.sp-promo-kicker{display:block;color:var(--accent);font-size:10px;font-weight:650;letter-spacing:.13em;margin-bottom:12px}
+.sp-promo h2{color:#fff;font-size:clamp(23px,2.4vw,36px);line-height:1.13;font-weight:720;letter-spacing:-.04em;overflow-wrap:anywhere;margin:0 0 12px}
+.sp-promo p{font-size:13px;line-height:1.5;color:#d9e8dd;margin:0 0 15px}
+.sp-promo-stock{display:grid;gap:4px;font-size:12px;color:#d6e8d0;margin-bottom:18px}
+.sp-promo-link{display:inline-flex;align-items:center;gap:12px;background:var(--accent);color:#142019!important;min-height:44px;padding:10px 14px;border-radius:8px;font-weight:700;font-size:13px;text-decoration:none;transition:transform .2s,filter .2s}
+.sp-promo-link:hover{filter:brightness(1.12);transform:translateY(-2px)}
+.sp-promo-photo{display:block;width:100%;height:auto;max-height:210px;aspect-ratio:1;object-fit:contain;background:#f4f4f1;border-radius:12px;box-shadow:0 18px 34px #0005;animation:parts-promo-photo .6s ease both}
+.sp-promo-mark{font-size:clamp(30px,5vw,70px);font-weight:780;letter-spacing:-.08em;color:#e0e9df;text-align:center;line-height:1;overflow-wrap:anywhere}.sp-promo-mark span{color:var(--accent)}
+.sp-promo-controls{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:flex-end;padding:0 18px 14px;color:#e4eee5;font-size:12px}
+.sp-promo-controls button{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid #678173;border-radius:8px;color:#fff;background:transparent;font-size:16px;cursor:pointer}
+.sp-promo-dots{display:flex;align-items:center;flex-wrap:wrap;gap:0;flex:1}
+.sp-promo-dots button{border:0;min-width:22px;min-height:44px;position:relative}
+.sp-promo-dots button::after{content:"";width:8px;height:5px;border-radius:10px;background:#a0aea2;transition:width .2s}
+.sp-promo-dots button[aria-current=true]::after{width:17px;background:var(--accent)}
+.sp-promo::after{content:"";position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--accent);transform-origin:left;transform:scaleX(0)}
+.sp-promo-playing::after{animation:parts-promo-progress 6.5s linear both}
+.sp-promo :focus-visible{outline:2px solid #fff;outline-offset:3px}
+@keyframes parts-promo-in{from{opacity:0;transform:translateX(9px)}to{opacity:1;transform:translateX(0)}}
+@keyframes parts-promo-photo{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes parts-promo-progress{to{transform:scaleX(1)}}
+@media(max-width:767px){.sp-promo{margin-top:20px;border-radius:16px}.sp-promo-slide{min-height:245px;padding:18px;gap:12px;grid-template-columns:minmax(0,1.3fr) minmax(65px,.65fr)}.sp-promo h2{font-size:25px}.sp-promo-controls{padding:0 12px 10px}.sp-promo-mark{font-size:36px}}
+@media(max-width:360px){.sp-promo-slide{grid-template-columns:minmax(0,1fr) minmax(55px,.45fr);padding:14px}.sp-promo h2{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.sp-promo,.sp-promo *{animation:none!important;transition:none!important}.sp-promo::after{animation:none!important}}

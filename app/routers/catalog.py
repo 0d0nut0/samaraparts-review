@@ -18,6 +18,7 @@ from app.templating import templates
 from app.models import MobaPrice, Product, Stock, City
 from app.services import catalog_tree, catalog_variants, search, catalog_facets
 from app.services.pricing import buyer_prices
+from app.services.homepage_promotions import (build_promotions, fresh_preorder, build_storefront_promotions, PHONE_ROOT, ACCESSORY_ROOT)
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
 
@@ -137,6 +138,49 @@ def _parse_specs(raw: str | None) -> list[dict]:
     if isinstance(data, list):
         return [s for s in data if isinstance(s, dict) and "key" in s]
     return []
+
+
+async def _homepage_promotions(db: AsyncSession, tree):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from app.services.product_photos import product_photo
+    from app.services.service_original import ROOT_SLUG
+
+    root = tree.by_slug.get(ROOT_SLUG)
+    sp_skus = set(root.sku_members or ()) if root else set()
+    phone = tree.by_slug.get(PHONE_ROOT)
+    accessory = tree.by_slug.get(ACCESSORY_ROOT)
+    phone_ids = set(tree.descendant_ids(phone)) if phone else set()
+    accessory_ids = set(tree.descendant_ids(accessory)) if accessory else set()
+    if not (sp_skus or phone_ids or accessory_ids):
+        return []
+    available = _in_stock_filter()
+    rows = (await db.execute(
+        select(MobaPrice, available.label("local"), Product.category_id)
+        .join(Product, Product.sku == MobaPrice.sku)
+        .where(Product.is_active == 1,
+               or_(
+                   (MobaPrice.sku.in_(sp_skus)) & or_(available, MobaPrice.sp_delivery.isnot(None)),
+                   Product.category_id.in_(phone_ids | accessory_ids) & available,
+               ))
+        .order_by(MobaPrice.id.desc())
+    )).all()
+    now = datetime.now(ZoneInfo("Europe/Moscow"))
+    offers = {}
+    local_rows = []
+    for product, in_samara, category_id in rows:
+        local = bool(in_samara and buyer_prices(product, False)["price"] is not None)
+        preorder = bool(product.sku in sp_skus and not in_samara and fresh_preorder(product, now))
+        if not (local or preorder):
+            continue
+        photo = product_photo(product)
+        if not photo or not photo.startswith(("/static/", "/media/")) or photo.startswith("//"):
+            photo = None
+        if product.sku in sp_skus:
+            offers[product.sku] = (local, preorder, photo)
+        elif local:
+            local_rows.append((category_id, product.name or "", photo))
+    return build_storefront_promotions(build_promotions(root, offers), local_rows, phone_ids, accessory_ids)
 
 
 @router.get("", response_class=HTMLResponse)
@@ -299,6 +343,7 @@ async def catalog_list(
 
     filtered = bool(requested_facets or model or availability or group or in_stock or min_price is not None or max_price is not None or with_photo or sort != 'relevance')
     is_home = not node and not q and not filtered and page == 1
+    promotions = await _homepage_promotions(db, tree) if is_home else []
     home_categories = []
     for slug, label in (('дисплей','Дисплеи'), ('аккумулятор','Аккумуляторы'), ('шлейф','Шлейфы'), ('задняя','Задние крышки'), ('защитное','Защитные стёкла'), ('service-original','Сервисные оригиналы SP')):
         candidate = tree.by_slug.get(slug)
@@ -323,6 +368,7 @@ async def catalog_list(
             "with_photo": with_photo, "sort": sort, "sorts": SORTS, "brands": BRANDS,
             "model": model, "availability": availability,
             "filtered": filtered,
+            "promotions": promotions,
             "q": q,
             "cat": node.slug if node else None,
             "node": node,
