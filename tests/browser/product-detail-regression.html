@@ -16,6 +16,10 @@
     if(t.right > m.right+1 || b.right > l.right+1) errors.push('content escapes its grid column');
     if(doc.defaultView.innerWidth >= 1024 && (m.width < l.width*.5 || b.left < m.right)) errors.push('desktop columns overlap or collapse');
     if(doc.defaultView.innerWidth < 1024 && b.top < m.bottom-1) errors.push('mobile purchase overlaps main content');
+    for(const card of doc.querySelectorAll('[data-product-card]')) {
+      const copy=card.querySelector('.product-copy').getBoundingClientRect();
+      if(copy.width<card.getBoundingClientRect().width*.7) errors.push('related product copy collapsed by catalog list preference');
+    }
     const gallery=doc.querySelector('[data-product-gallery]');
     if(gallery.classList.contains('is-empty') && gallery.getBoundingClientRect().height>190) errors.push('empty photo creates excessive height');
     return errors;
@@ -25,6 +29,8 @@
       await new Promise(resolve => { frame.onload=resolve;frame.src='/case/'+name; });
       const doc=frame.contentDocument;
       await doc.fonts.ready;
+      // A catalog preference must never impose list columns on related tiles.
+      doc.documentElement.dataset.catalogView='list';
       for(const dark of [false,true]) {
         doc.documentElement.classList.toggle('dark',dark);
         for(const width of widths) {

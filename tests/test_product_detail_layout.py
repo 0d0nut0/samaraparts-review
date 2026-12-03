@@ -27,6 +27,10 @@ def detail_pages(shop):
     product=db.query(Product).one()
     listing=db.query(MobaPrice).one()
     stock=db.query(Stock).one()
+    related=Product(sku='00124',name='Аккумулятор для проверки соседней карточки',slug='related-layout',category_id=product.category_id)
+    db.add(related);db.flush()
+    db.add(MobaPrice(sku=related.sku,name=related.name,price=100,our_base=120,our_opt=100))
+    db.add(Stock(product_id=related.id,city_id=stock.city_id,quantity=2));db.commit()
     pages={}
     for name in ('absent','one','several','long-preorder','unavailable','damaged'):
         listing.image=None if name in ('absent','long-preorder') else '/media/fixture.jpg'
