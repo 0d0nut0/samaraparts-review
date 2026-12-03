@@ -23,6 +23,8 @@
         // Тема до отрисовки, чтобы не мигало: сохранённая или системная
         (function () {
             try {
+                document.documentElement.classList.add('js');
+                document.documentElement.dataset.catalogView = localStorage.getItem('parts:catalog-view') === 'list' ? 'list' : 'grid';
                 const t = localStorage.getItem('theme');
                 if (t === 'dark') document.documentElement.classList.add('dark');
             } catch (e) {}
@@ -43,14 +45,19 @@
     {% if css_build %}<link rel="stylesheet" href="/static/build/app.css?v={{ css_build }}">{% endif %}
     <link rel="stylesheet" href="/static/storefront.css?v=20261116photos2">
     <script src="/static/storefront.js?v=20261116final1" defer></script>
+    <link rel="stylesheet" href="/static/ux.css?v=20261202a">
+    <script src="/static/catalog-ux.js?v=20261202a" defer></script>
     {% if request.url.path.startswith('/admin') %}<link rel="stylesheet" href="/static/admin_refinements.css?v=20261108a">{% endif %}
 </head>
 <body class="min-h-screen flex flex-col {{ 'staff-view' if request.url.path.startswith('/admin') else 'shop-view' }}">
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:px-4 focus:py-2 focus:bg-signal focus:text-ink focus:rounded-lg">К содержимому</a>
 
+{% if request.state.holiday %}
+<div class="holiday-trim" aria-hidden="true"><div class="holiday-wire"></div>{% for bulb in range(40) %}<i class="holiday-bulb bulb-{{ bulb % 4 }}" style="--i:{{ bulb }}"></i>{% endfor %}</div>
+{% endif %}
 <div class="brand-topbar">
     <div class="max-w-7xl mx-auto px-4 flex items-center justify-between gap-4">
-        <span>Запчасти для тех, кто ремонтирует</span>
+        <span>{{ "С Новым годом!" if request.state.holiday else "Запчасти для тех, кто ремонтирует" }}</span>
         <a href="{{ shop.phone_href }}">Самара <strong>{{ shop.phone }}</strong></a>
     </div>
 </div>

@@ -63,9 +63,15 @@ def email_signup() -> bool:
     return settings.REGISTRATION_EMAIL_ENABLED and email_verification.configured()
 
 
+def catalog_quality(name, specs=None, sp=None):
+    from app.services.catalog_facets import facts
+    return ' · '.join(dict(facts(name, specs or '', bool(sp))).get('quality', ()))
+
+
 templates.env.filters["public_name"] = public_name
 templates.env.globals.update(
     css_build=CSS_BUILD,
+    catalog_quality=catalog_quality,
     email_signup=email_signup,
     status_labels=ORDER_STATUS_LABELS,
     status_classes=ORDER_STATUS_CLASSES,

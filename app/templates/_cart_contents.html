@@ -10,7 +10,7 @@
         <div class="p-4 sm:p-5 flex gap-4">
             <a href="/catalog/{{ item.sku|urlencode }}" class="w-14 h-14 shrink-0 rounded-lg bg-paper dark:bg-night grid place-items-center text-ink/70 dark:text-night-muted" tabindex="-1" aria-hidden="true">{{ ui.part_icon(item.name, 'w-7 h-7') }}</a>
             <div class="flex-1 min-w-0">
-                <a href="/catalog/{{ item.sku|urlencode }}" class="font-medium leading-snug hover:underline underline-offset-2 line-clamp-2">{{ item.name }}</a>
+                <a href="/catalog/{{ item.sku|urlencode }}" class="font-medium leading-snug hover:underline underline-offset-2 break-words">{{ item.name }}</a>
                 <div class="sku mt-1">{{ item.sku }}</div>{% if item.preorder_qty %}<p class="hint">Под заказ {{ item.preorder_qty }} шт. · {{ item.delivery }}</p>{% endif %}
                 <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
                     <form action="/cart/set" method="post" hx-post="/cart/set" class="flex items-center rounded-lg border border-line dark:border-night-line">

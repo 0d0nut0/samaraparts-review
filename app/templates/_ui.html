@@ -76,6 +76,7 @@
         <div class="product-availability">{{ stock_line(st, city, p.sp_delivery) }}</div>
         <a href="/catalog/{{ p.sku|urlencode }}" class="product-title" title="{{ p.name|public_name }}">{{ p.name|public_name }}</a>
         <div class="sku">{{ p.sku }}</div>
+        {% set grade = catalog_quality(p.name, p.specifications, p.sp_source) %}{% if grade %}<div class="product-grade">{{ grade }}</div>{% endif %}
     </div>
     <div class="product-purchase">
             {% if price is none %}
@@ -91,8 +92,9 @@
                 {% if bp.wholesale and bp.regular_price and bp.regular_price > price %}<div class="text-xs text-gray-500 dark:text-gray-400 mt-1">Розница: {{ money(bp.regular_price) }}</div>{% endif %}
             </div>
             {% if p.sp_delivery or (st and st.total > 0) %}
+            <label class="quantity-control"><span class="sr-only">Количество для {{ p.name }}</span><input type="number" name="qty" min="1" max="999" step="1" value="1" aria-label="Количество для {{ p.name }}"></label>
             <button type="button" class="btn-primary"
-                    hx-post="/cart/add" hx-vals='{{ {"sku": p.sku}|tojson }}' hx-swap="none"
+                    hx-include="closest .product-purchase" hx-post="/cart/add" hx-vals='{{ {"sku": p.sku}|tojson }}' hx-swap="none"
                     data-add-to-cart data-name="{{ p.name[:60] }}"
                     data-done="✓ Добавлено">В корзину</button>
             {% else %}

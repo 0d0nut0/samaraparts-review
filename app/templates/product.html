@@ -17,7 +17,7 @@
 {% for stock, c in stocks %}{% set in_city.total = in_city.total + stock.quantity %}{% if city and c.id == city.id %}{% set in_city.city = stock.quantity %}{% endif %}{% endfor %}
 
 <nav class="mb-5 text-sm text-muted dark:text-night-muted flex flex-wrap items-center gap-1.5" aria-label="Вы здесь">
-    <a href="/catalog" class="hover:text-ink dark:hover:text-night-text">Каталог</a>
+    <a data-catalog-return href="/catalog" class="hover:text-ink dark:hover:text-night-text">Каталог</a>
     {% for n in path %}<span aria-hidden="true">/</span><a href="/catalog?cat={{ n.slug }}" class="hover:text-ink dark:hover:text-night-text">{{ n.name }}</a>{% endfor %}
 </nav>
 

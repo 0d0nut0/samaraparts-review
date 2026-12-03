@@ -1,10 +1,19 @@
 {% extends "admin_base.html" %}
-{% block title %}Настройки цен — ПАРТС{% endblock %}
+{% block title %}Настройки магазина — ПАРТС{% endblock %}
 {% block admin_content %}
 <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
-  <div><h1 class="adm-h1">Настройки цен</h1><p class="adm-muted mt-2">Правила расчёта розницы, ОПТ и СуперОПТ</p></div>
+  <div><h1 class="adm-h1">Настройки магазина</h1><p class="adm-muted mt-2">Правила расчёта розницы, ОПТ и СуперОПТ</p></div>
   <a class="adm-btn-ghost" href="/admin/integration-1c">Цены для 1С ↗</a>
 </div>
+<section class="adm-card p-5 mb-6">
+  <h2 class="font-bold text-lg">Новогоднее оформление</h2>
+  <p class="adm-muted mt-2">Гирлянда и праздничные акценты со 2 декабря 2026 года по 14 января 2027 года включительно. После этого оформление отключится автоматически.</p>
+  <form action="/admin/settings/appearance" method="post" class="mt-4 flex flex-wrap items-center gap-4">
+    <input type="hidden" name="csrf" value="{{ appearance_csrf }}">
+    <label class="flex items-center gap-2"><input type="checkbox" name="holiday_enabled" value="1" {% if holiday_enabled %}checked{% endif %}> Включено</label>
+    <button class="adm-btn" type="submit">Сохранить оформление</button>
+  </form>
+</section>
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
   <section class="adm-card p-5"><p class="adm-muted mb-2">ОПТ</p><p class="font-bold text-lg">Цена Moba по лояльности</p>
     <p class="text-sm mt-2">Используется <code>discountPrice</code>, а если его нет — <code>price</code>. ОПТ сохраняется в целых рублях без округления до десятков. Без совпадения используется закупка × 1,30.</p></section>

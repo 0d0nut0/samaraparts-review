@@ -1,5 +1,6 @@
 import json
 from collections import Counter, defaultdict
+from urllib.parse import urlencode
 from decimal import Decimal
 from typing import Annotated
 from pydantic import BeforeValidator
@@ -15,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.templating import templates
 from app.models import MobaPrice, Product, Stock, City
-from app.services import catalog_tree, catalog_variants, search
+from app.services import catalog_tree, catalog_variants, search, catalog_facets
 from app.services.pricing import buyer_prices
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
@@ -160,7 +161,7 @@ async def catalog_list(
     Каталог: разделы, фильтр по категории (?cat=slug, включая подкатегории), поиск (?q=) и пагинация.
     """
     page = max(page, 1)
-    brand = brand if brand in BRANDS else ''
+    brand = brand.strip()[:90]
     sort = sort if sort in SORTS else 'relevance'
     # Availability of a published price never hides products from search.
     price_state = 'all'
@@ -178,7 +179,7 @@ async def catalog_list(
                 add_groups(item.children, depth + 1)
     add_groups(tree.sections)
     group = GROUPS[group][0] if group in GROUPS else group
-    group = group if group in choices else ''
+    group = group if group in tree.by_slug else ''
     node = tree.by_slug.get(cat) if cat else None
     if cat and not node:
         raise HTTPException(status_code=404)  # несуществующий раздел — не дубль всего каталога для поисковиков
@@ -191,7 +192,7 @@ async def catalog_list(
                 node = None
         else:
             ids = []
-    conditions = _visible_filter() + _catalog_filters(price, min_price=min_price, max_price=max_price, brand=brand, with_photo=with_photo)
+    conditions = _visible_filter() + _catalog_filters(price, min_price=min_price, max_price=max_price, brand='', with_photo=with_photo)
     if group:
         conditions.append(_node_filter(tree, group_node))
     if in_stock:
@@ -217,14 +218,43 @@ async def catalog_list(
         order = [MobaPrice.name.asc(), MobaPrice.id]
     elif sort == 'newest':
         order = [MobaPrice.id.desc()]
-    matches = (await db.execute(
-        select(MobaPrice.id, MobaPrice.sku, MobaPrice.name).where(*conditions).order_by(*order)
+    metadata = (await db.execute(
+        select(MobaPrice.id, MobaPrice.sku, MobaPrice.name, MobaPrice.specifications, MobaPrice.sp_source)
+        .where(*conditions).order_by(*order)
     )).all()
+    requested_facets = {}
+    for key in request.query_params:
+        if key in ('quality', 'brand') or key.startswith('f_'):
+            requested_facets[key[2:] if key.startswith('f_') else key] = [v[:90] for v in request.query_params.getlist(key)[:30] if v]
+    if 'quality' in requested_facets:
+        requested_facets['quality'] = list(dict.fromkeys(catalog_facets.commercial_quality(v) for v in requested_facets['quality']))
+    def facet_family(row):
+        return ('sku', row.sku) if row.sp_source else catalog_variants.family_key(row.sku, row.name)
+    matches, facets, selected_facets = catalog_facets.evaluate(metadata, requested_facets, facet_family)
+    def query_url(remove=None, value=None, **changes):
+        pairs = [(k,v) for k,v in request.query_params.multi_items()
+                 if k != 'page' and not (k == remove and (value is None or value == v)) and k not in changes]
+        pairs.extend((k,str(v)) for k,v in changes.items() if v not in (None,''))
+        return '/catalog' + ('?' + urlencode(pairs) if pairs else '')
+    chips = []
+    for facet in facets:
+        for option in facet['options']:
+            if option['selected']:
+                chips.append(dict(label=facet['label'] + ': ' + option['value'],
+                                  url=query_url(facet['param'], option['value'])))
+    for key,label in [('model','Модель'),('availability','Доступность'),('min_price','Цена от'),('max_price','Цена до'),('with_photo','С фото')]:
+        if request.query_params.get(key):
+            value = {'preorder':'Под заказ','unavailable':'Нет в наличии'}.get(request.query_params[key],request.query_params[key])
+            chips.append(dict(label=label + ': ' + value, url=query_url(key)))
+    active_pairs = [(k,v) for k,v in request.query_params.multi_items() if k != 'page']
+    active_qs = urlencode(active_pairs)
+    reset_pairs = [(k,v) for k,v in active_pairs if k in ('q','cat','group')]
+    reset_url = '/catalog' + ('?' + urlencode(reset_pairs) if reset_pairs else '')
     # Per-supplier SKU offers have their own fulfillment and customer prices.
     sp_skus = set((await db.execute(select(MobaPrice.sku).where(MobaPrice.sp_source.isnot(None)))).scalars())
     families = defaultdict(list)
-    for product_id, sku, name in matches:
-        families[sku if sku in sp_skus else catalog_variants.family_key(sku, name)].append(product_id)
+    for row in matches:
+        families[row.sku if row.sku in sp_skus else catalog_variants.family_key(row.sku, row.name)].append(row.id)
     total = len(families)
     total_pages = max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE)
     if page > total_pages:
@@ -233,7 +263,7 @@ async def catalog_list(
 
     result_groups = []
     if q and total and not node and not group:
-        matching = select(MobaPrice.sku).where(*conditions).subquery()
+        matching = select(MobaPrice.sku).where(MobaPrice.id.in_([r.id for r in matches])).subquery()
         counts = (await db.execute(
             select(Product.category_id, func.count(Product.id))
             .join(matching, matching.c.sku == Product.sku).group_by(Product.category_id)
@@ -267,11 +297,21 @@ async def catalog_list(
         representative = saleable[0] if saleable else members[0]
         cards.append((representative, [] if representative.sku in sp_skus else catalog_variants.variants(saleable)))
 
+    filtered = bool(requested_facets or model or availability or group or in_stock or min_price is not None or max_price is not None or with_photo or sort != 'relevance')
+    is_home = not node and not q and not filtered and page == 1
+    home_categories = []
+    for slug, label in (('дисплей','Дисплеи'), ('аккумулятор','Аккумуляторы'), ('шлейф','Шлейфы'), ('задняя','Задние крышки'), ('защитное','Защитные стёкла'), ('service-original','Сервисные оригиналы SP')):
+        candidate = tree.by_slug.get(slug)
+        if candidate:
+            home_categories.append({'slug':candidate.slug, 'home_label':label, 'count':candidate.count})
     return templates.TemplateResponse(
         request=request,
         name="catalog.html",
         context={
-            "cards": cards,
+            "cards": cards[:12] if is_home else cards,
+            "facets": facets, "selected_facets": selected_facets, "chips": chips,
+            "active_qs": active_qs, "reset_url": reset_url, "query_url": query_url,
+            "home_categories": home_categories, "is_home": is_home,
             "products": [product for product, _ in cards],
             "total": total,
             "total_pages": total_pages,
@@ -282,7 +322,7 @@ async def catalog_list(
             "min_price": min_price, "max_price": max_price, "brand": brand,
             "with_photo": with_photo, "sort": sort, "sorts": SORTS, "brands": BRANDS,
             "model": model, "availability": availability,
-            "filtered": bool(model or availability or group or in_stock or min_price is not None or max_price is not None or brand or with_photo or sort != 'relevance'),
+            "filtered": filtered,
             "q": q,
             "cat": node.slug if node else None,
             "node": node,

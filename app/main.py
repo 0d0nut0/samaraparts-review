@@ -180,6 +180,7 @@ async def add_user_to_request(request: Request, call_next):
     Шаблоны могут читать {{ request.state.user }} без дополнительных зависимостей.
     """
     request.state.user = None
+    request.state.holiday = False
     if request.url.path in ("/health", "/ready"):
         request.state.cities = []
         request.state.city = None
@@ -197,6 +198,9 @@ async def add_user_to_request(request: Request, call_next):
                 request.session.pop("user_id", None)
         # Город покупателя (выбор в шапке): по нему показываем наличие и предлагаем склад при заказе
         cities = await _active_cities(db)
+        if not request.url.path.startswith(("/static/", "/media/", "/1c", "/feed")):
+            from app.services.seasonal import enabled
+            request.state.holiday = await enabled(db)
     request.state.cities = cities
     request.state.city = next((c for c in cities if c.id == request.session.get("city_id")), cities[0] if cities else None)
 

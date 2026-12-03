@@ -1405,8 +1405,26 @@ PRICE_SETTINGS = {
 @router.get("/settings", response_class=HTMLResponse)
 async def settings_page(request: Request, db: AsyncSession = Depends(get_db), admin: User = Depends(require())):
     configs = {c.key: c.value for c in (await db.execute(select(SystemConfig))).scalars().all()}
-    return render(request, "admin_settings.html", admin, configs=configs)
+    from app.services import seasonal
+    csrf = request.session.setdefault('appearance_csrf', token_urlsafe(30))
+    return render(request, "admin_settings.html", admin, configs=configs,
+                  appearance_csrf=csrf, holiday_enabled=configs.get(seasonal.KEY, '1') != '0')
 
+
+
+@router.post('/settings/appearance')
+async def update_appearance(request: Request, db: AsyncSession = Depends(get_db), admin: User = Depends(require())):
+    from app.services import seasonal
+    form = await request.form()
+    if not compare_digest(str(request.session.get('appearance_csrf') or ''), str(form.get('csrf') or '')) or not request.session.get('appearance_csrf'):
+        raise HTTPException(403, 'Обновите страницу настроек')
+    item = await db.get(SystemConfig, seasonal.KEY)
+    value = '1' if form.get('holiday_enabled') == '1' else '0'
+    if item: item.value = value
+    else: db.add(SystemConfig(key=seasonal.KEY, value=value, description='Новогоднее оформление: 02.12.2026–14.01.2027'))
+    await db.commit()
+    seasonal.invalidate()
+    return back('/admin/settings', msg='Оформление сохранено. Настройки цен не изменены.')
 
 @router.post("/settings")
 async def update_settings(request: Request, db: AsyncSession = Depends(get_db), admin: User = Depends(require())):

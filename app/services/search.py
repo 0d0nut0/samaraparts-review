@@ -206,14 +206,28 @@ def _barcode_match(article):
     return exists().where(Product.sku == MobaPrice.sku, or_(Product.barcode == article, alias))
 
 
+def _historical_name_match(parsed):
+    # Keep old invoice names searchable without mixing supplier notes or prices
+    # into the product name. Standard 1C imports preserve this source-name line.
+    legacy = func.regexp_replace(Product.description, r'\n.*', '', 's')
+    cyr = func.translate(legacy, CYRILLIC_UPPER, CYRILLIC_UPPER.lower())
+    terms = [legacy.op('~*')(r"\m" + re.escape(word) + r"\M") for word in parsed['latin']]
+    for stem in parsed['cyr']:
+        terms.append(or_(*(legacy.op('~*')(r"\m" + re.escape(v) + r"\M") if v.isascii()
+                           else cyr.ilike('%' + v + '%') for v in _variants(stem))))
+    if not terms: return false()
+    return exists().where(Product.sku == MobaPrice.sku,
+                          Product.description.startswith('Исходное наименование:'), *terms)
+
+
 def conditions(query: str) -> list[ColumnElement]:
     """SKU matches are literal. Device numbers are never spell-corrected."""
     p = parse(query)
     terms = [fuzzy for _, fuzzy in _terms(p)]
     if p["article"]:
         prefix = or_(_sku_prefix(p["article"]), _barcode_match(p["article"]))
-        return [or_(prefix, and_(*terms))] if terms else [prefix]
-    return terms or ([false()] if p["raw"] else [])
+        return [or_(prefix, and_(*terms), _historical_name_match(p))] if terms else [prefix]
+    return [or_(and_(*terms), _historical_name_match(p))] if terms else ([false()] if p["raw"] else [])
 
 
 def score(query: str) -> ColumnElement:

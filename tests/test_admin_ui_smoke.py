@@ -695,3 +695,26 @@ def test_only_one_available_display_hides_picker_and_nonstocked_is_not_for_sale(
     assert b.select_one('form#buy-form') is None
     assert 'Нет в наличии' in b.get_text(' ',strip=True)
     assert a.select_one('form#buy-form') is not None
+
+
+def test_appearance_setting_is_separate_from_prices_and_inventory(shop):
+    from app.models.config import SystemConfig
+    from app.services import seasonal
+    client, identity, db, _ = shop
+    def commercial_snapshot():
+        return ([tuple(getattr(p,k) for k in ('sku','name','our_base','our_opt','our_super_opt')) for p in db.query(MobaPrice)],
+                [tuple(getattr(p,k) for k in ('sku','name','barcode','onec_id','prices_locked')) for p in db.query(Product)],
+                [(s.product_id,s.city_id,s.quantity) for s in db.query(Stock)])
+    before=commercial_snapshot()
+    client.get('/admin/settings')
+    token=identity['sessions'][identity['user'].id]['appearance_csrf']
+    assert client.post('/admin/settings/appearance',data={'csrf':'invalid'}).status_code==403
+    with patch('app.routers.admin.recalculate_all',side_effect=AssertionError('Appearance must not recalculate prices')):
+        response=client.post('/admin/settings/appearance',data={'csrf':token})
+        assert response.status_code==200
+        assert db.get(SystemConfig,seasonal.KEY).value=='0'
+        response=client.post('/admin/settings/appearance',data={'csrf':token,'holiday_enabled':'1'})
+        assert response.status_code==200
+        assert db.get(SystemConfig,seasonal.KEY).value=='1'
+    assert commercial_snapshot()==before
+    seasonal.invalidate()
