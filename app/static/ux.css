@@ -267,3 +267,10 @@
 .account-order-items a { white-space:normal; overflow-wrap:anywhere; }
 .account-shell details>summary { flex-wrap:wrap; }
 .account-shell details>summary>.price { margin-left:auto; }
+
+@media(max-width:639px) {
+ .shop-view .account-heading { display:grid; grid-template-columns:56px minmax(0,1fr); align-items:center; }
+ .shop-view .account-heading>a,.shop-view .account-heading>form { grid-column:1 / -1; }
+ .shop-view .account-heading>form button { width:100%; }
+ .shop-view .account-heading p { overflow-wrap:anywhere; }
+}
